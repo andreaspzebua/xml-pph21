@@ -74,7 +74,7 @@ for i, (w, t, ket) in enumerate([(KORAL, 'Wajib diisi', 'Kolom ini tidak boleh k
 m['B22'] = '4. Agar tidak ditolak Coretax'; m['B22'].font = huruf(bold=True, size=13, color=TINTA)
 for i, t in enumerate(['Kolom NIK, NPWP, ID TKU, dan NIP sudah berformat Teks. Saat menyalin dari file lain, pakai Tempel Khusus > Nilai (Paste Values) agar formatnya tidak berubah.',
                        'NIK yang tersimpan sebagai angka akan rusak: digit ke-16 berubah menjadi 0. Generator akan memperingatkan bila ini terjadi.',
-                       'Isi angka rupiah penuh tanpa desimal. Untuk A1 dan A2, isi jumlah selama masa kerja di tahun itu, bukan per bulan.',
+                       'Isi angka tanpa Rp. Desimal boleh. Untuk A1 dan A2, isi jumlah selama masa kerja di tahun itu, bukan per bulan.',
                        'Bulan Mulai dan Bulan Selesai diisi ANGKA 1-12. Pegawai lama yang bekerja sejak tahun lalu tetap mulai dari 1 (Januari).',
                        'Tarif ditulis tanpa tanda persen: 5 berarti 5%, 0,25 berarti 0,25%. Mengetik 5% akan terbaca 0,05.',
                        'Setiap kolom dijelaskan lengkap di sheet Keterangan. Contoh yang sudah terisi ada di sheet Contoh.',

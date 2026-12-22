@@ -25,6 +25,11 @@ uji('Angka gaya Indonesia', () => { const f = { t:'uang' }; [['Rp 15.000.000', '
 uji('Tanggal beragam', () => { [['31/12/2026', '2026-12-31'], ['31 Desember 2026', '2026-12-31'], ['5 Agt 2026', '2026-08-05'], [46387, '2026-12-31'], ['2026-12-31T00:00:00', '2026-12-31']].forEach(([a, b]) => assert.equal(M.normal({ t:'tanggal' }, a), b)); assert(!M.isoSah('2026-02-30')); });
 uji('Nama bulan', () => { [['Januari', '1'], ['Mei', '5'], ['mar', '3'], ['Des', '12'], ['07', '7'], ['Agustus', '8']].forEach(([a, b]) => assert.equal(M.normal({ t:'bulan' }, a), b, a)); });
 
+const bp = o => cek('BPMP', Object.assign({ CounterpartTin:'3273011205900001', StatusTaxExemption:'TK/0', Position:'Staf', Gross:'5500000.12345' }, o), { tin:P.tin, tahun:'2026', masa:'9', tanggal:'2026-09-30' });
+uji('BPMP dengan desimal tidak ditandai dan nilainya utuh', () => { const c = bp(); assert.deepEqual(c.hasil[0], []); assert.equal(c.akhir[0].Rate, '0.25'); assert(M.buatXml('BPMP', P.tin, c.akhir).includes('<Gross>5500000.12345</Gross>')); });
+uji('A1 dengan desimal hanya catatan', () => { const c = cek('A1', a1({ OtherBenefit:'1000.5' })); assert.equal(c.salah + c.cek, 0); assert.equal(c.catatan, 1); });
+uji('Susunan NIK tidak lazim hanya catatan', () => { const c = bp({ CounterpartTin:'3273016524700001' }); assert.equal(c.salah + c.cek, 0); assert.equal(c.catatan, 1); });
+
 const rows = [a1({ CounterpartPosition:'Staf R&D <IT>' }), a1({ CounterpartTin:'3273015708950002' })], c2 = M.periksaSemua('A1', rows, P), xml = M.buatXml('A1', P.tin, c2.akhir);
 uji('XML dibaca ulang sama persis', () => { const d = M.bacaXml(xml); assert.equal(d.jenis, 'A1'); assert.equal(d.rows.length, 2); assert.equal(d.rows[0].CounterpartPosition, 'Staf R&D <IT>'); assert.equal(d.masalah.filter(q => q.lv === 'e').length, 0); });
 uji('Nomor baris cocok dengan file', () => { const L = xml.split('\r\n'); ['CounterpartTin', 'WithholdingDate'].forEach(x => assert(L[M.barisXml('A1', 1, x) - 1].includes('<' + x + '>'))); });
