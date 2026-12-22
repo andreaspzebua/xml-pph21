@@ -374,7 +374,7 @@
       const a = periksa(jenis, v, p, { hilang:r._hilang, dariXml:opsi.apaAdanya });
       if (jenis === 'BPMP' && r._spt && r._spt.tarif !== '' && r._spt.bruto === r.Gross && v.TaxCertificate !== 'ETC') {
         const g = golCocok(+r.Gross, +r._spt.tarif), pilihan = PTKP12.map(q => q[0]).filter(q => g.includes(golTer(q))).join(', '), pt = v.StatusTaxExemption, q = a.find(z => z.f === 'StatusTaxExemption' && z.lv === 'e');
-        if (g.length && !pt && q) q.s = 'Tidak tercantum di export SPT Masa. Tarifnya di sana ' + r._spt.tarif.replace('.', ',') + '%, jadi kemungkinannya: ' + pilihan + '.';
+        if (g.length && g.length < 3 && !pt && q) q.s = 'Tidak tercantum di export SPT Masa. Tarifnya di sana ' + r._spt.tarif.replace('.', ',') + '%, jadi kemungkinannya: ' + pilihan + '.';
         else if (g.length && pt && golTer(pt) && !g.includes(golTer(pt))) a.push({ lv:'w', f:'StatusTaxExemption', m:'PTKP ' + pt + ' tidak cocok dengan tarif di SPT Masa.', s:'Dengan bruto yang sama, tarif di SPT Masa ' + r._spt.tarif.replace('.', ',') + '%. Tarif itu untuk PTKP: ' + pilihan + '.', fix:null });
       }
       const kd = [v.CounterpartTin || v.CounterpartPassport, v.TaxPeriodYear, v.TaxPeriodMonth || v.TaxPeriodMonthStart + '-' + v.TaxPeriodMonthEnd, v.TaxObjectCode, v.DocumentNumber || '', jenis === 'BP21' ? v.Gross + v.WithholdingDate : ''].join('|');
