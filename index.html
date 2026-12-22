@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;700&family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
 <link href="https://api.fontshare.com/v2/css?f[]=satoshi@500,700,900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/gaya.css?v=1.6">
+<link rel="stylesheet" href="assets/gaya.css?v=1.7">
 </head>
 <body>
 <div class="pita"><div class="wrap"><b>Data tetap di perangkat Anda.</b> File, NIK, dan gaji tidak diunggah ke internet.</div></div>
@@ -40,11 +40,21 @@
     <div class="kotak-excel" id="jatuh-excel">
       <div>
         <h3>Punya banyak pegawai? Pakai Excel</h3>
-        <p>Unduh template, isi, lalu buka di sini. Template pegawai tetap dan PNS berlaku setahun: satu tab per bulan untuk BPMP, lalu tab BPA1/BPA2 yang menjumlahkannya. Bisa juga membuka converter Excel DJP yang sudah terisi, atau hasil export dari SPT Masa PPh 21.</p>
+        <p>Unduh salah satu template, isi, lalu buka di sini. Kedua versi bisa dibaca, begitu juga hasil export SPT Masa PPh 21 dari Coretax.</p>
       </div>
-      <div class="aksi">
-        <span class="unduhan"><b>Unduh template</b><a class="btn sekunder" href="template/Template-Pegawai-Tetap.xlsx" download>Pegawai tetap</a><a class="btn sekunder" href="template/Template-PNS-TNI-Polri.xlsx" download>PNS, TNI, Polri</a><a class="btn sekunder" href="template/Template-Selain-Pegawai-Tetap.xlsx" download>Selain pegawai tetap</a></span>
-        <label class="btn">Buka file Excel<input type="file" id="file-excel" accept=".xlsx,.xlsm" class="sembunyi"></label>
+      <div class="aksi"><label class="btn">Buka file Excel<input type="file" id="file-excel" accept=".xlsx,.xlsm" class="sembunyi"></label></div>
+      <div class="versi">
+        <section>
+          <h4>Unduh template versi taxyapper</h4>
+          <p>Dibuat lebih mudah, dan cukup satu file setahun untuk satu perusahaan. PPh terhitung sendiri.</p>
+          <div class="unduhan"><a class="btn sekunder" href="template/Template-Pegawai-Tetap.xlsx" download>Pegawai tetap</a><a class="btn sekunder" href="template/Template-PNS-TNI-Polri.xlsx" download>PNS, TNI, Polri</a><a class="btn sekunder" href="template/Template-Selain-Pegawai-Tetap.xlsx" download>Selain pegawai tetap</a></div>
+        </section>
+        <section>
+          <h4>Unduh template versi DJP</h4>
+          <p>Converter Excel ke XML milik DJP, satu file untuk satu jenis bukti potong dan sudah dikosongkan. Versi terbarunya ada di <a href="https://www.pajak.go.id/reformdjp/coretax/template-xml-dan-converter-excel-ke-xml" target="_blank" rel="noopener">halaman DJP</a>.</p>
+          <div class="unduhan" id="unduh-djp"><button type="button" class="btn sekunder" data-djp="BPMP">BPMP</button><button type="button" class="btn sekunder" data-djp="A1">BPA1</button><button type="button" class="btn sekunder" data-djp="A2">BPA2</button><button type="button" class="btn sekunder" data-djp="BP21">BP21</button></div>
+          <div id="pesan-djp" role="status"></div>
+        </section>
       </div>
     </div>
     <div id="pesan-excel" role="status"></div>
@@ -147,7 +157,6 @@
       </div>
     </div>
     <h3 class="bagian">Kirim masukan atau apresiasi</h3>
-    <div class="info w"><p><b>Jangan menuliskan NIK, nama, atau gaji pegawai.</b> Berbeda dengan tab lain, isi formulir ini dikirim ke saya melalui layanan Tally.</p></div>
     <iframe id="formulir" class="formulir" data-src="https://tally.so/embed/q5ba1O?aplikasi=xmlpph21&amp;hideTitle=1&amp;transparentBackground=1" title="Formulir masukan Generator XML PPh 21"></iframe>
     <p>Formulir tidak muncul? <a href="https://tally.so/r/q5ba1O?aplikasi=xmlpph21" target="_blank" rel="noopener">Buka formulir di tab baru</a>.</p>
   </section>
@@ -160,7 +169,7 @@
     <p><b>Teks panduan dan penjelasan</b> berlisensi <a class="lis" href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.id" target="_blank" rel="license noopener"><span class="cc">CC BY-NC-ND 4.0</span> Atribusi-NonKomersial-TanpaTurunan</a>. Boleh dibagikan apa adanya dengan menyebut <b>taxyapper (@tax.in.talk)</b> dan alamat situs ini. Tidak boleh dijual, diubah, atau diterbitkan ulang sebagai karya sendiri.</p>
     <p><b>Kode program, tampilan, dan template Excel</b>: hak cipta dilindungi, tidak berlisensi terbuka. Menyalin atau menayangkan ulang situs ini, menjualnya, memakainya untuk melatih atau mengisi model AI, dan mengambil isinya secara otomatis tidak diperkenankan tanpa izin tertulis.</p>
     <p>Converter Excel dan format XML tetap milik Direktorat Jenderal Pajak. Pembaca Excel memakai <a href="assets/xlsx.LICENSE.txt" target="_blank" rel="noopener">SheetJS (Apache 2.0)</a>. Izin lain: <a href="mailto:taxyapper@gmail.com">taxyapper@gmail.com</a>.</p>
-    <p class="ver">Versi 1.6, 22 Desember 2026</p>
+    <p class="ver">Versi 1.7, 22 Desember 2026</p>
   </div>
 </footer>
 
@@ -180,8 +189,8 @@
 
 <noscript><p class="wrap">Halaman ini memerlukan JavaScript.</p></noscript>
 <script src="assets/xlsx.mini.min.js"></script>
-<script src="assets/mesin.js?v=1.6"></script>
-<script src="assets/excel.js?v=1.6"></script>
-<script src="assets/app.js?v=1.6"></script>
+<script src="assets/mesin.js?v=1.7"></script>
+<script src="assets/excel.js?v=1.7"></script>
+<script src="assets/app.js?v=1.7"></script>
 </body>
 </html>

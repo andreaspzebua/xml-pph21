@@ -6,7 +6,7 @@
   const h = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
   const angka = n => Number(n).toLocaleString('id-ID', { maximumFractionDigits:2 });
   const CAP = { e:'Salah', w:'Perlu dicek', i:'Catatan' };
-  const PER = 50, VERSI = '1.6';
+  const PER = 50, VERSI = '1.7';
 
   const S = { jenis:'A1', p:{ tin:'', nitku:'', tahun:'', masa:'', tanggal:'' }, rows:{ A1:[], A2:[], BPMP:[], BP21:[] }, tahunan:null, masa:0, turun:null, hal:0, saring:false, cek:null, buka:-1, berkas:[], ubah:false, xmlAkhir:null, riwayat:[], xmlError:null, xmlCek:null };
   const rows = () => S.rows[S.jenis];
@@ -294,6 +294,11 @@
   $('file-excel').onchange = e => { terimaExcel(e.target.files[0]); e.target.value = ''; };
   const dlgSimpan = $('dlg-simpan'), XLS = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
   const muatCetakan = k => new Promise((ok, no) => { if ((window.CETAKAN || {})[k]) return ok(window.CETAKAN[k]); const e = document.createElement('script'); e.src = `assets/cetakan/${k}.js?v=${VERSI}`; e.onload = () => ok(window.CETAKAN[k]); e.onerror = () => no(new Error('cetakan')); document.head.appendChild(e); });
+  $('unduh-djp').onclick = async e => {
+    const b = e.target.closest('[data-djp]'); if (!b) return; const k = b.dataset.djp; $('pesan-djp').innerHTML = '';
+    try { const c = await muatCetakan(k), url = unduhBlob(TulisExcel.djp(XLSX, c, k, [], { tin:'' }).isi, `Converter-DJP-${J[k].nama}.xlsx`, XLS); setTimeout(() => URL.revokeObjectURL(url), 6e4); }
+    catch (x) { console.error(x); $('pesan-djp').innerHTML = '<div class="info e">Converter gagal dimuat. Muat ulang halaman ini, lalu coba lagi.</div>'; }
+  };
   $('simpan-excel').onclick = () => {
     const lain = Object.keys(J).filter(k => k !== S.jenis && S.rows[k].length).map(k => J[k].nama);
     $('simpan-djp-ket').textContent = `Converter ${J[S.jenis].nama} dari DJP, sudah terisi ${rows().length} data. Isinya sama dengan XML dan bisa diekspor menjadi XML dari Excel. Nama ${orang()} tidak ikut karena converter tidak punya kolomnya.${lain.length ? ` ${lain.join(', ')} disimpan terpisah dari jenisnya masing-masing.` : ''}`;

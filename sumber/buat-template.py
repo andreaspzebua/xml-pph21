@@ -32,15 +32,8 @@ def sifat(f):
     return 'Wajib' if f.get('r') else 'Tidak masuk XML' if f['t'] == 'nama' else 'Boleh kosong, otomatis' if f.get('auto') else 'Isi bila ada'
 def warna(f):
     return TINTA if f.get('hitung') else RUMUS if f.get('rumus') else KORAL if f.get('r') else ABU if f.get('auto') or f['t'] == 'nama' else STABILO
-def petunjuk(f):
-    # Excel membatasi petunjuk sel 255 karakter; potong di akhir kalimat, versi lengkap ada di sheet Keterangan
-    p = f"Format: {f['fmt']}. Contoh: {f['eg']}."
-    for k in (f.get('h') or '').replace('. ', '.|').split('|'):
-        if k and len(p) + len(k) + 1 <= 250: p += (' ' if '\n' in p else '\n') + k
-        elif k: break
-    return p
 def dv(ws, sel, **k):
-    d = DataValidation(allow_blank=True, showErrorMessage=True, showInputMessage=True, **k); ws.add_data_validation(d); d.add(sel)
+    d = DataValidation(allow_blank=True, showErrorMessage=True, showInputMessage=False, **k); ws.add_data_validation(d); d.add(sel)
 
 
 class Buku:
@@ -92,7 +85,7 @@ class Buku:
         """rumus(R, r) mengembalikan {kolom: rumus}; '_cek' dan '_dibuat' untuk kolom di depan. depan = keterangan kolom Dibuat."""
         ws = s.wb.create_sheet(nama_sheet); g0 = mula = 3 if depan else 2; n = len(kolom); huruf_kolom = {f['x']: L(mula + i) for i, f in enumerate(kolom)}
         ws.freeze_panes = f'{L(mula + 2)}{AWAL}'; ws.sheet_properties.tabColor = tab
-        ws['A1'] = judul; ws['A1'].font = huruf(bold=True, size=16, color=TINTA); ws['A2'] = ket; ws['A2'].font = huruf(color='4A6866')
+        ws['A1'] = judul; ws['A1'].font = huruf(bold=True, size=16, color=TINTA); ws['A2'] = ket if contoh is not None or 'Keterangan' in ket else ket + ' Penjelasan setiap kolom ada di sheet Keterangan.'; ws['A2'].font = huruf(color='4A6866')
         for r, t in ((1, 26), (3, 20), (4, 78), (5, 48)): ws.row_dimensions[r].height = t
         for c, t, w, k in [(1, 'Cek', 27, None)] + ([(2, 'Dibuat', 21, depan)] if depan else []):
             x = ws.cell(BARIS_KEPALA, c, t); x.font = huruf(bold=True, color='FFFFFF'); x.fill = isi(TINTA); x.alignment = tengah; ws.column_dimensions[L(c)].width = w
@@ -109,7 +102,7 @@ class Buku:
                 for q in range(g0, c + 1): ws.cell(3, q).fill = isi(TINTA); ws.cell(3, q).border = Border(right=Side(style='thick', color='FFFFFF') if q == c else None)
                 g0 = c + 1
             if f.get('hitung'): continue
-            sel = f'{h}{AWAL}:{h}10005'; pr = dict(promptTitle=f['l'][:32], prompt=petunjuk(f), errorTitle=f['l'][:32]); a = f'{h}{AWAL}'
+            sel = f'{h}{AWAL}:{h}10005'; pr = dict(errorTitle=f['l'][:32]); a = f'{h}{AWAL}'  # tanpa petunjuk sel: bubble-nya menutupi sel yang sedang diisi
             if f['t'] == 'pilih': dv(ws, sel, type='list', formula1=s.ref(f), error='Pilih dari daftar.', **pr)
             elif f['t'] == 'nik': dv(ws, sel, type='custom', formula1=f'AND(LEN({a})=16,ISNUMBER(-{a}))', error='Harus 16 digit angka.', **pr)
             elif f['t'] == 'nitku': dv(ws, sel, type='custom', formula1=f'AND(LEN({a})=22,ISNUMBER(-{a}))', error='Harus 22 digit angka.', **pr)
@@ -256,7 +249,7 @@ def setahun(k, berkas, judul, BARIS=500):
 def lain():
     J = D['J']['BP21']; b = Buku('Template-Selain-Pegawai-Tetap', 'Template selain pegawai tetap (BP21)'); fs = J['fields']
     def rumus(R, r): return {'_cek': cek(R, R('CounterpartTin'), [f for f in fs if f.get('r') and f['x'] != 'CounterpartTin'], [], f'COUNTA({R(fs[0]["x"])}:{R(fs[-1]["x"])})', r)}
-    b.lembar(J['sheet'], J['judul'], J['ket'] + '. Klik sel untuk melihat petunjuk kolomnya.', fs, rumus, 1000)
+    b.lembar(J['sheet'], J['judul'], J['ket'] + '. Penjelasan setiap kolom ada di sheet Keterangan.', fs, rumus, 1000)
     b.lembar('Contoh BP21', 'CONTOH PENGISIAN: ' + J['judul'], 'Data di sheet contoh ini tidak ikut terbaca generator.', fs, None, 0, None, [{'_nama': 'Rina (contoh), pengajar', 'CounterpartTin': '3273015708950002', 'StatusTaxExemption': 'TK/0', 'TaxObjectCode': '21-100-18 - Imbalan kepada Penasihat, Pengajar, Pelatih, Penceramah, Penyuluh, dan Moderator', 'Gross': 5000000, 'Document': 'Kontrak', 'DocumentNumber': 'KTR-001/2026', 'DocumentDate': datetime.date(2026, 10, 1)}], ABU)
     def buka(r): b.bab(r, '2. Buka sheet yang sesuai'); b.tautan(r + 1, J['sheet']); b.m.cell(r + 1, 3, 'BP21'); b.m.cell(r + 1, 4, J['ket']); return r + 2
     b.isi_mulai = buka

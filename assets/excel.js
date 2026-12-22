@@ -70,6 +70,7 @@
 
   /* Converter DJP: satu file per jenis, berisi nilai akhir persis seperti yang masuk ke XML. */
   function djp(XLSX, cetakan, jenis, rows, p) {
+    const polos = !rows.length; if (polos) rows = [{}]; // converter kosong: satu baris siap isi, rumus tarifnya tetap ada
     const z = buka(XLSX, cetakan.b64), jalur = 'xl/worksheets/sheet1.xml', a0 = cetakan.awal, akhir = a0 + rows.length - 1, f = J[jenis].f;
     let x = z.baca(jalur); const pola = {}, dari = {};
     new RegExp(`<row r="${a0}".*?</row>`).exec(x)[0].replace(/<c r="([A-Z]+)\d+"([^>]*?)(?:\/>|>(.*?)<\/c>)/g, (a, k, at, isi) => { pola[k] = { s:(/ s="(\d+)"/.exec(at) || [])[1], f:(/<f>(.*?)<\/f>/.exec(isi || '') || [])[1] }; return a; });
@@ -78,10 +79,11 @@
     // Rumus TER converter panjangnya ribuan karakter; ditulis sekali lalu dirujuk baris berikutnya
     const rumus = (k, b) => { const t = pola[k].f; if (t.length < 150) return `<f>${geser(t, a0, b)}</f>`; if (k in bersama) return `<f t="shared" si="${bersama[k]}"/>`; bersama[k] = si++; return `<f t="shared" ref="${k}${b}:${k}${akhir}" si="${bersama[k]}">${geser(t, a0, b)}</f>`; };
     const baris = rows.map((r, i) => {
-      const b = a0 + i, v = M.lengkapi(jenis, r, p), t = M.tarifRumus(jenis, v);
+      const b = a0 + i, v = polos ? {} : M.lengkapi(jenis, r, p), t = polos ? null : M.tarifRumus(jenis, v);
       return `<row r="${b}">${urut.map(k => {
         const c = dari[k], q = pola[k];
         if (!c) return q.f ? sel(k + b, q.s, undefined, rumus(k, b)) : sel(k + b, q.s);
+        if (polos) return q.f ? sel(k + b, q.s, undefined, rumus(k, b)) : sel(k + b, q.s);
         const isi = nilaiSel(f[c], v[c], r._hilang && r._hilang[c]);
         return c === 'Rate' && q.f && t !== null && isi === t ? sel(k + b, q.s, isi, rumus(k, b)) : sel(k + b, q.s, isi);
       }).join('')}</row>`;
