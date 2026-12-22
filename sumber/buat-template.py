@@ -82,6 +82,9 @@ for i, t in enumerate(['Kolom NIK, NPWP, ID TKU, dan NIP sudah berformat Teks. S
                        'Nama pegawai hanya untuk memudahkan Anda dan tidak ikut masuk ke XML.']):
     c = m.cell(23 + i, 2, '• ' + t); m.merge_cells(start_row=23 + i, start_column=2, end_row=23 + i, end_column=4); c.alignment = kiri; m.row_dimensions[23 + i].height = 20
 
+m['B32'] = '© 2026 Andreas Zebua (taxyapper · @tax.in.talk). Template gratis dipakai, termasuk untuk pekerjaan kantor atau klien. Tidak untuk dijual atau diterbitkan ulang sebagai karya sendiri.'; m['B32'].font = huruf(size=9, color='4A6866')
+wb.properties.creator = 'taxyapper'; wb.properties.title = 'Template Bukti Potong PPh 21'
+
 # ---------- Sheet data ----------
 LEBAR = {'nama': 26, 'nik': 21, 'nitku': 27, 'uang': 18, 'tarif': 17, 'bulan': 19, 'tahun': 14, 'bulat': 19, 'tanggal': 18, 'teks': 20, 'pilih': 17}
 FORMAT = {'nik': '@', 'nitku': '@', 'teks': '@', 'nama': '@', 'uang': '#,##0', 'tarif': '0.##', 'tanggal': 'dd/mm/yyyy', 'bulan': '0', 'tahun': '0', 'bulat': '0'}

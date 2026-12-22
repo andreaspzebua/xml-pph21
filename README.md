@@ -27,3 +27,7 @@ Jangan mengunggah Excel atau XML berisi data pegawai ke repositori.
 ## Menambah arti error Coretax
 
 Tambahkan satu entri pada `KAMUS_ERROR` di `assets/mesin.js`: `re` pola pesan, `j` judul, `a` arti, `s` daftar solusi. Entri yang lebih khusus diletakkan di atas.
+
+## Hak cipta
+
+© 2026 Andreas Zebua (taxyapper · @tax.in.talk). Repositori ini bukan open source. Situs dan template bebas dipakai, tetapi tidak boleh disalin, dijual, atau diterbitkan ulang tanpa izin. Rincian dan pengecualian untuk karya pihak lain ada di [LICENSE.md](LICENSE.md).

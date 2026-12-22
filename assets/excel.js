@@ -1,3 +1,4 @@
+/* © 2026 Andreas Zebua (taxyapper). Hak cipta dilindungi, lihat LICENSE.md. */
 /* Menulis data ke file Excel yang sudah jadi (template kita atau converter DJP).
    SheetJS versi gratis membuang warna, pilihan, dan peta XML, jadi isi sel ditulis langsung ke berkas asalnya. */
 (function (root, factory) {

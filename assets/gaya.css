@@ -1,3 +1,4 @@
+/* © 2026 Andreas Zebua (taxyapper). Hak cipta dilindungi, lihat LICENSE.md. */
 /* Warna dan huruf sekeluarga dengan pemandu taxyapper lainnya */
 :root{color-scheme:light;--kertas:#FFF6EC;--garis:#F1E4D4;--koral:#FF8A65;--tinta:#0E5E5A;--tinta-2:#4A6866;--stabilo:#FFB59C;
   --e:#B3261E;--e2:#FDE2DF;--w:#7A5600;--w2:#FFF0C2;--i:#14609C;--i2:#E3EFFA;--ok:#1D5B37;--ok2:#DDEFE3;
@@ -116,6 +117,7 @@ dialog header{display:flex;justify-content:space-between;align-items:center;gap:
 .kontak-form iframe{display:block;width:100%;min-height:200px;border:0;margin-top:4px}
 .kontak-form .cadangan{font-size:.9rem;color:var(--tinta-2);margin:10px 0 4px}
 .kontak-form .cadangan a{color:var(--tinta);text-decoration:underline;text-decoration-color:var(--koral);text-decoration-thickness:2px;text-underline-offset:3px}
+.hakcipta{margin-top:18px;padding:12px 16px;border:2px solid var(--tinta);border-radius:12px;background:var(--kertas);line-height:1.55}.hakcipta b{color:var(--tinta)}.hakcipta .lis{font-weight:700}.hakcipta .cc{display:inline-block;font:700 .75rem var(--kode);background:var(--tinta);color:#fff;border-radius:6px;padding:1px 6px}.hakcipta .ver{font-size:.82rem;margin:0}
 @media(max-width:860px){.jenis{grid-template-columns:repeat(2,1fr)}.kotak-excel{flex-direction:column;align-items:flex-start}}
 @media(max-width:600px){.panel{padding:16px 13px;box-shadow:4px 4px 0 var(--tinta)}.tab button{padding:9px 11px;font-size:.94rem}.tbl.data thead{display:none}.tbl.data,.tbl.data tbody{display:block}.tbl.data tr{display:grid;grid-template-columns:1fr auto;border-bottom:1.5px solid var(--garis);padding:9px 0;gap:2px 10px}.tbl.data td{border:0;padding:0}.tbl.data td:first-child{display:none}.tbl.data .ket,.tbl.data .aksi-baris{grid-column:1/-1}.tbl.data .aksi-baris{margin-top:5px}.kontak{gap:18px}.kontak-tombol{grid-template-columns:1fr}.sekaligus select,.sekaligus input{width:100%}.status .kanan{margin-left:0}#dlg-isi{padding-inline:14px}.dlg-kaki{padding-inline:12px}.dlg-kaki .btn{padding-inline:9px;font-size:.88rem}}
 @media(prefers-reduced-motion:no-preference){.btn,.jenis button{transition:background .12s}}

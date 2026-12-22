@@ -1,3 +1,4 @@
+/* © 2026 Andreas Zebua (taxyapper). Hak cipta dilindungi, lihat LICENSE.md. */
 /* Mesin Generator XML PPh 21: definisi kolom, validasi, pembuat XML, pembaca XML, pembaca Excel, pembaca error.
    Tidak menyentuh tampilan dan tidak mengirim data ke mana pun. Dipakai oleh app.js dan oleh uji otomatis di Node. */
 (function (root, factory) {
