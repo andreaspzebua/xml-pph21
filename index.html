@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- connect-src 'none': browser memblokir halaman ini mengirim data ke server mana pun -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://api.fontshare.com; font-src https://fonts.gstatic.com https://cdn.fontshare.com; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<!-- connect-src 'none': browser memblokir halaman ini mengirim data ke server mana pun.
+     frame-src hanya untuk formulir masukan di tab Hubungi saya, yang terpisah dari data bukti potong. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://api.fontshare.com; font-src https://fonts.gstatic.com https://cdn.fontshare.com; img-src 'self' data:; connect-src 'none'; frame-src https://tally.so; form-action 'none'; base-uri 'none'">
 <title>Generator XML Bukti Potong PPh 21</title>
 <meta name="description" content="Buat XML bukti potong PPh 21 (BPA1, BPA2, BPMP, BP21) untuk Coretax dari isian manual atau Excel, periksa kesalahannya, dan baca arti error Coretax. Data diproses di perangkat Anda. Bukan aplikasi resmi DJP.">
 <meta name="theme-color" content="#0E5E5A">
@@ -12,13 +13,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;700&family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
 <link href="https://api.fontshare.com/v2/css?f[]=satoshi@500,700,900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/gaya.css?v=1.2">
+<link rel="stylesheet" href="assets/gaya.css?v=1.3">
 </head>
 <body>
-<div class="pita"><div class="wrap"><b>Data tetap di perangkat Anda.</b> Tidak ada NIK atau gaji yang dikirim ke internet.</div></div>
+<div class="pita"><div class="wrap"><b>Data tetap di perangkat Anda.</b> File, NIK, dan gaji tidak diunggah ke internet.</div></div>
 <header class="wrap kepala">
   <h1>Generator XML Bukti Potong PPh 21 <span>by <a href="https://taxyapper.my.id" target="_blank" rel="noopener">taxyapper</a></span></h1>
-  <p class="sub">Isi data pegawai atau unggah Excel, perbaiki yang salah, lalu unduh XML yang siap diimpor ke Coretax.</p>
+  <p class="sub">Isi data pegawai atau buka file Excel, perbaiki yang salah, lalu unduh XML yang siap diimpor ke Coretax.</p>
 </header>
 <main class="wrap">
   <ul class="tab" role="tablist">
@@ -26,20 +27,22 @@
     <li role="presentation"><button role="tab" id="t-cek" aria-controls="p-cek" aria-selected="false" tabindex="-1">Cek XML</button></li>
     <li role="presentation"><button role="tab" id="t-error" aria-controls="p-error" aria-selected="false" tabindex="-1">Baca error Coretax</button></li>
     <li role="presentation"><button role="tab" id="t-panduan" aria-controls="p-panduan" aria-selected="false" tabindex="-1">Panduan</button></li>
+    <li role="presentation"><button role="tab" id="t-hubungi" aria-controls="p-hubungi" aria-selected="false" tabindex="-1">Hubungi saya</button></li>
   </ul>
 
   <section class="panel" id="p-buat" role="tabpanel" aria-labelledby="t-buat">
+    <div class="rahasia"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><p><b>Data Anda tidak diunggah ke internet.</b> Excel dan XML dibaca dan dibuat langsung di browser ini. Tidak ada salinan yang tersimpan di server, dan isinya hilang saat halaman ditutup.</p></div>
     <h2>Pilih jenis bukti potong</h2>
     <div class="jenis" id="jenis"></div>
 
     <div class="kotak-excel" id="jatuh-excel">
       <div>
         <h3>Punya banyak pegawai? Pakai Excel</h3>
-        <p>Unduh template, isi, lalu unggah kembali. Converter Excel dari DJP yang sudah terisi juga bisa langsung diunggah.</p>
+        <p>Unduh template, isi, lalu buka di sini. Bisa juga membuka converter Excel DJP yang sudah terisi, atau hasil export dari SPT Masa PPh 21.</p>
       </div>
       <div class="aksi">
         <a class="btn sekunder" href="template/Template-Bupot-PPh21.xlsx" download>Unduh template Excel</a>
-        <label class="btn">Unggah Excel<input type="file" id="file-excel" accept=".xlsx,.xlsm" class="sembunyi"></label>
+        <label class="btn">Buka file Excel<input type="file" id="file-excel" accept=".xlsx,.xlsm" class="sembunyi"></label>
       </div>
     </div>
     <div id="pesan-excel" role="status"></div>
@@ -63,12 +66,13 @@
 
   <section class="panel" id="p-error" role="tabpanel" aria-labelledby="t-error" hidden>
     <h2>Baca error Coretax</h2>
-    <p class="sub">Tempel pesan error dari Coretax. Bila XML-nya ikut dimuat, baris yang dimaksud langsung ditunjukkan beserta pegawainya.</p>
+    <p class="sub">Tempel pesan error dari Coretax. Bila XML-nya ikut dimuat, nomor baris XML-nya diterjemahkan menjadi pegawai dan sel di Excel Anda.</p>
     <label class="lab" for="teks-error">1. Pesan error</label>
     <textarea id="teks-error" rows="3" spellcheck="false" placeholder="Contoh: There is an error in XML document (45, 12)."></textarea>
     <div class="cepat" id="contoh-error"><span>Coba contoh:</span></div>
     <p class="lab">2. File XML yang diunggah ke Coretax</p>
     <div class="aksi" id="sumber-xml"></div>
+    <div id="langkah-excel" hidden><p class="lab">3. Excel sumbernya, agar posisi barisnya pasti (boleh dilewati)</p><div class="aksi" id="sumber-excel"></div></div>
     <div class="navbawah"><button class="btn" id="baca-error" type="button">Jelaskan error ini</button></div>
     <div id="hasil-error" aria-live="polite"></div>
   </section>
@@ -104,8 +108,34 @@
       <li><b>Kurang dari setahun</b>: masuk, berhenti, atau pindah kerja di tengah tahun, dan tetap menjadi wajib pajak dalam negeri.</li>
       <li><b>Disetahunkan</b>: kewajiban pajak subjektifnya mulai atau berakhir di tengah tahun, misalnya meninggal dunia atau meninggalkan Indonesia selamanya.</li>
     </ul>
+    <h3>Mengapa nomor baris di error berbeda dengan Excel?</h3>
+    <p>Coretax menghitung baris di file XML. Satu pegawai di Excel hanya satu baris, sedangkan di XML bisa belasan sampai puluhan baris. Tab Baca error Coretax menerjemahkan nomornya menjadi sel Excel, misalnya baris 45 di XML menjadi sel I5.</p>
+    <h3>Bagaimana kerahasiaan datanya?</h3>
+    <p>Semua proses berjalan di browser Anda. Halaman ini juga dipasangi aturan yang membuat browser memblokir pengiriman data ke server mana pun. Untuk membuktikannya, buka halaman ini, matikan internet, lalu buka Excel dan buat XML: keduanya tetap berjalan. Satu-satunya bagian yang mengirim sesuatu adalah formulir di tab Hubungi saya, dan hanya berisi apa yang Anda ketik di sana.</p>
     <h3>Batas pemeriksaan di halaman ini</h3>
     <p>Halaman ini memeriksa format file dan aturan pengisian menurut skema serta petunjuk converter DJP. Halaman ini tidak dapat memastikan NIK terdaftar di Coretax, atau nomor bukti potong dan faktur benar-benar ada. Tarif yang dihitung otomatis mengikuti tabel di converter DJP. Hasil akhir tetap mengikuti Coretax.</p>
+  </section>
+
+  <section class="panel" id="p-hubungi" role="tabpanel" aria-labelledby="t-hubungi" hidden>
+    <h2>Hubungi saya</h2>
+    <div class="kontak">
+      <img class="kontak-foto" src="assets/profil.webp" width="180" height="180" alt="Foto profil taxyapper: ilustrasi kartun berkacamata melambaikan tangan dengan balon kata yap!">
+      <div class="kontak-isi">
+        <p class="kontak-nama">taxyapper <span>@tax.in.talk</span></p>
+        <p>Punya pertanyaan, masukan, atau menemukan error Coretax yang belum ada di kamus? Tulis lewat formulir di bawah, sapa saya di Instagram, atau kirim email.</p>
+        <div class="kontak-tombol">
+          <a class="kontak-link" href="https://taxyapper.my.id" target="_blank" rel="noopener"><span class="kontak-ik" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 3.9 5.7 3.9 9s-1.3 6.3-3.9 9c-2.6-2.7-3.9-5.7-3.9-9S9.4 5.7 12 3z"/></svg></span><span><b>Website</b><small>taxyapper.my.id</small></span></a>
+          <a class="kontak-link" href="https://instagram.com/tax.in.talk" target="_blank" rel="noopener"><span class="kontak-ik" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none"/></svg></span><span><b>Instagram</b><small>@tax.in.talk</small></span></a>
+          <a class="kontak-link" href="https://linktr.ee/taxyapper" target="_blank" rel="noopener"><span class="kontak-ik" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9" stroke-width="2.6"/></svg></span><span><b>Linktree</b><small>linktr.ee/taxyapper</small></span></a>
+          <a class="kontak-link" href="mailto:taxyapper@gmail.com"><span class="kontak-ik" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg></span><span><b>Email</b><small>taxyapper@gmail.com</small></span></a>
+        </div>
+        <p class="kontak-kaki">Untuk penjelasan resmi, hubungi <a href="tel:1500200"><b>Kring Pajak 1500200</b></a> atau KPP tempat Wajib Pajak terdaftar.</p>
+      </div>
+    </div>
+    <h3 class="bagian">Kirim masukan atau apresiasi</h3>
+    <div class="info w"><p><b>Jangan menuliskan NIK, nama, atau gaji pegawai.</b> Berbeda dengan tab lain, isi formulir ini dikirim ke saya melalui layanan Tally.</p></div>
+    <iframe id="formulir" class="formulir" data-src="https://tally.so/embed/q5ba1O?aplikasi=xmlpph21&amp;hideTitle=1&amp;transparentBackground=1" title="Formulir masukan Generator XML PPh 21"></iframe>
+    <p>Formulir tidak muncul? <a href="https://tally.so/r/q5ba1O?aplikasi=xmlpph21" target="_blank" rel="noopener">Buka formulir di tab baru</a>.</p>
   </section>
 </main>
 <footer class="wrap kaki"><p>Alat bantu edukasi pribadi oleh <b>taxyapper</b>. Bukan aplikasi resmi Direktorat Jenderal Pajak. Penjelasan resmi: Kring Pajak 1500200 atau KPP terdaftar.</p></footer>
@@ -116,9 +146,17 @@
   <footer class="dlg-kaki"><button type="button" class="btn mini teks" id="dlg-hapus">Hapus pegawai</button><span class="kanan"></span><button type="button" class="btn mini sekunder" id="dlg-prev">Sebelumnya</button><button type="button" class="btn mini sekunder" id="dlg-next">Berikutnya</button><button type="button" class="btn mini" id="dlg-ok">Selesai</button></footer>
 </form></dialog>
 
+<dialog id="dlg-simpan" aria-labelledby="simpan-judul"><div class="simpan">
+  <header><h2 id="simpan-judul">Simpan ke Excel versi mana?</h2><button type="button" class="tutup" id="simpan-tutup" aria-label="Tutup">✕</button></header>
+  <button type="button" class="pilihan" id="simpan-kita"><b>Template kita</b><span id="simpan-kita-ket"></span></button>
+  <button type="button" class="pilihan" id="simpan-djp"><b>Versi XML Coretax (converter DJP)</b><span id="simpan-djp-ket"></span></button>
+  <div id="simpan-pesan" role="status"></div>
+</div></dialog>
+
 <noscript><p class="wrap">Halaman ini memerlukan JavaScript.</p></noscript>
 <script src="assets/xlsx.mini.min.js"></script>
-<script src="assets/mesin.js?v=1.2"></script>
-<script src="assets/app.js?v=1.2"></script>
+<script src="assets/mesin.js?v=1.3"></script>
+<script src="assets/excel.js?v=1.3"></script>
+<script src="assets/app.js?v=1.3"></script>
 </body>
 </html>

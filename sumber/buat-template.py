@@ -45,7 +45,7 @@ def ref(f):
 m = wb.active; m.title = 'Mulai'; m.sheet_view.showGridLines = False
 for k, w in zip('ABCD', (3, 30, 34, 78)): m.column_dimensions[k].width = w
 m['B1'] = 'Template Bukti Potong PPh 21 untuk Coretax'; m['B1'].font = huruf(bold=True, size=20, color=TINTA); m.row_dimensions[1].height = 34
-m['B2'] = 'Isi file ini, unggah ke halaman Generator XML PPh 21, lalu unduh XML-nya. Bukan aplikasi resmi DJP.'; m['B2'].font = huruf(color='4A6866')
+m['B2'] = 'Isi file ini, buka di halaman Generator XML PPh 21, lalu unduh XML-nya. Datanya tidak diunggah ke internet. Bukan aplikasi resmi DJP.'; m['B2'].font = huruf(color='4A6866')
 m['B4'] = '1. Isi data pemotong (berlaku untuk semua sheet)'; m['B4'].font = huruf(bold=True, size=13, color=TINTA)
 data = [('NPWP Pemotong', '@', 'Wajib. 16 digit, sama dengan NPWP yang dipakai login di Coretax.'),
         ('ID TKU Pemotong', '@', 'Boleh kosong bila kantor pusat (otomatis NPWP + 000000). Cabang: 22 digit.'),

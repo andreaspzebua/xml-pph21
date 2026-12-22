@@ -88,6 +88,34 @@ dialog header{display:flex;justify-content:space-between;align-items:center;gap:
 #dlg-isi{overflow-y:auto;padding:4px 20px 20px}#dlg-isi h3{font-size:1.02rem;margin:20px 0 9px;padding-bottom:4px;border-bottom:1.5px solid var(--garis)}
 .tutup{border:0;background:none;font-size:1.3rem;min-width:40px;min-height:40px}
 .dlg-kaki{display:flex;gap:8px;flex-wrap:wrap;padding:11px 20px;border-top:2px solid var(--garis);background:var(--kertas)}.dlg-kaki .kanan{flex:1}
+.oto{font:700 .72rem var(--teks);background:var(--ok2);color:var(--ok);border-radius:6px;padding:1px 6px;margin-left:4px;white-space:nowrap}
+.rahasia{display:flex;gap:12px;align-items:center;background:var(--ok2);color:var(--ok);border-radius:12px;padding:11px 15px;margin-bottom:20px}.rahasia svg{flex:none}.rahasia p{margin:0;font-size:.95rem;line-height:1.4}
+.aksi-baris{white-space:nowrap}.btn.hapus{background:#fff;color:var(--e);border-color:#E3B5B1}.btn.hapus:hover{background:var(--e2)}.btn.hapus[data-yakin]{background:var(--e);border-color:var(--e);color:#fff}
+.sekaligus{border:2px dashed #9DB5B2;border-radius:12px;padding:12px 15px;margin:0 0 12px;display:flex;gap:8px 26px;flex-wrap:wrap;align-items:center}.sekaligus>b{flex-basis:100%;font-family:var(--display)}.sekaligus div{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sekaligus label{font-size:.94rem}.sekaligus select,.sekaligus input{border:2px solid #9DB5B2;border-radius:10px;padding:5px 9px;background:#fff;min-height:38px;width:11em}.sekaligus p{flex-basis:100%;margin:0;font-size:.92rem}.sekaligus p:empty{display:none}
+.simpan{padding-bottom:18px;overflow-y:auto;max-height:calc(100dvh - 24px)}#dlg-simpan{width:min(560px,calc(100vw - 20px))}.simpan>:not(header){margin:14px 20px 0}.simpan .pilihan{display:block;width:calc(100% - 40px);text-align:left;background:#fff;border:2px solid var(--tinta);border-radius:12px;padding:13px 16px}.pilihan:hover{background:#FFEDE4}.pilihan b{display:block;font-family:var(--display);font-size:1.1rem}.pilihan span{display:block;font-size:.93rem;line-height:1.4;color:var(--tinta-2);margin-top:3px}
+.xl{margin:10px 0 0;border-radius:10px;background:var(--ok2);color:#123F27;padding:10px 13px;font-size:.94rem}.xl.kira{background:var(--w2);color:#5A4000}.xl p{margin:0}.xl p+p,.xl .gulir+p{margin-top:6px;font-size:.88rem}.xl table{border-collapse:collapse;background:#fff;color:var(--tinta);margin-top:8px;font-size:.88rem}.xl th,.xl td{border:1px solid #B9C9C2;padding:4px 10px;text-align:left}.xl th{background:#EDF2EF;text-align:center}.xl th small{display:block;font-weight:400}.xl td{font-family:var(--kode)}.xl td.ini{outline:3px solid #1E7B45;outline-offset:-2px;background:#FFF3B8}
+.formulir{width:100%;height:760px;border:0;margin:12px 0;background:#fff}
+.kontak{display:flex;gap:34px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.kontak-foto{width:200px;height:200px;border-radius:50%;border:5px solid var(--tinta);outline:3px solid var(--koral);outline-offset:4px;background:#FFF6EC;flex:none;object-fit:cover}
+.kontak-isi{flex:1 1 380px;min-width:0}
+.kontak-isi>p{max-width:60ch}
+.kontak-nama{font-family:var(--display);font-weight:900;font-size:1.7rem;margin-bottom:.35em;color:var(--tinta);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.kontak-nama span{font-family:var(--kode);font-size:.55em;font-weight:700;background:var(--koral);color:#0E3E3B;padding:.2em .7em;border-radius:99px}
+.kontak-tombol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px;max-width:620px}
+.kontak-link{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--tinta);background:#fff;border:2px solid var(--tinta);border-radius:14px;padding:10px 14px 10px 10px;box-shadow:3px 3px 0 var(--tinta);min-width:0;transition:transform .15s,box-shadow .15s,background .15s}
+.kontak-link:hover{background:#FFEDE4;transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--tinta)}
+.kontak-link>span:last-child{min-width:0}
+.kontak-link b{display:block;font-family:var(--display);font-size:1.08rem;line-height:1.2}
+.kontak-link small{display:block;font-family:var(--kode);font-size:.84rem;color:var(--tinta-2);overflow-wrap:anywhere}
+.kontak-ik{display:grid;place-content:center;width:44px;height:44px;border-radius:11px;background:var(--tinta);color:#fff;flex:none}
+.kontak-kaki{margin-top:16px;font-size:.95rem;color:var(--tinta-2)}
+.kontak-kaki a{color:var(--tinta);text-decoration:underline;text-decoration-color:var(--koral);text-decoration-thickness:2px;text-underline-offset:3px}
+.kontak-form{margin-top:28px;background:var(--lembar);border:2px solid var(--tinta);border-radius:var(--r);box-shadow:4px 4px 0 var(--koral);padding:18px 20px 8px}
+.kontak-form h3{font-family:var(--display);color:var(--tinta);margin:0 0 4px}
+.kontak-form>p{max-width:64ch;color:var(--tinta-2);margin:0 0 6px}
+.kontak-form iframe{display:block;width:100%;min-height:200px;border:0;margin-top:4px}
+.kontak-form .cadangan{font-size:.9rem;color:var(--tinta-2);margin:10px 0 4px}
+.kontak-form .cadangan a{color:var(--tinta);text-decoration:underline;text-decoration-color:var(--koral);text-decoration-thickness:2px;text-underline-offset:3px}
 @media(max-width:860px){.jenis{grid-template-columns:repeat(2,1fr)}.kotak-excel{flex-direction:column;align-items:flex-start}}
-@media(max-width:600px){.panel{padding:16px 13px;box-shadow:4px 4px 0 var(--tinta)}.tab button{padding:9px 11px;font-size:.94rem}.tbl.data thead{display:none}.tbl.data,.tbl.data tbody{display:block}.tbl.data tr{display:grid;grid-template-columns:1fr auto;border-bottom:1.5px solid var(--garis);padding:9px 0;gap:2px 10px}.tbl.data td{border:0;padding:0}.tbl.data td:first-child{display:none}.tbl.data .ket{grid-column:1/-1}.status .kanan{margin-left:0}#dlg-isi{padding-inline:14px}.dlg-kaki{padding-inline:12px}.dlg-kaki .btn{padding-inline:9px;font-size:.88rem}}
+@media(max-width:600px){.panel{padding:16px 13px;box-shadow:4px 4px 0 var(--tinta)}.tab button{padding:9px 11px;font-size:.94rem}.tbl.data thead{display:none}.tbl.data,.tbl.data tbody{display:block}.tbl.data tr{display:grid;grid-template-columns:1fr auto;border-bottom:1.5px solid var(--garis);padding:9px 0;gap:2px 10px}.tbl.data td{border:0;padding:0}.tbl.data td:first-child{display:none}.tbl.data .ket,.tbl.data .aksi-baris{grid-column:1/-1}.tbl.data .aksi-baris{margin-top:5px}.kontak{gap:18px}.kontak-tombol{grid-template-columns:1fr}.sekaligus select,.sekaligus input{width:100%}.status .kanan{margin-left:0}#dlg-isi{padding-inline:14px}.dlg-kaki{padding-inline:12px}.dlg-kaki .btn{padding-inline:9px;font-size:.88rem}}
 @media(prefers-reduced-motion:no-preference){.btn,.jenis button{transition:background .12s}}

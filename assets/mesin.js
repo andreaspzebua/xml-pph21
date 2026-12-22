@@ -184,6 +184,24 @@
     if (o[3] === 'PENSIUN') return dpp <= 50e6 ? 0 : 5;
     return null;
   }
+  /* Tarif yang akan dihasilkan rumus converter DJP; null bila rumusnya tidak dapat menghasilkan tarif yang sama */
+  function tarifRumus(jenis, v) {
+    if (jenis === 'BPMP') return tarifTer(v.StatusTaxExemption, +v.Gross);
+    if (jenis !== 'BP21') return null;
+    const o = objek21(v.TaxObjectCode), dpp = +v.Gross * +v.Deemed / 100; if (!o || (o[3] === 'HARIAN' && dpp > 2500000)) return null;
+    return tarif21(v.TaxObjectCode, v.StatusTaxExemption, dpp);
+  }
+  /* Tarif mengikuti isian lain. Dipanggil setiap bruto, PTKP, kode, DPP, atau fasilitas diubah.
+     Tarif fasilitas lainnya (ETC) ditentukan sendiri oleh pengguna, jadi tidak disentuh. */
+  const PENENTU_TARIF = ['Gross', 'StatusTaxExemption', 'TaxObjectCode', 'TaxCertificate', 'Deemed'];
+  function lepasTarif(jenis, r, x) {
+    if (!JENIS[jenis].f.Rate || !PENENTU_TARIF.includes(x)) return false;
+    if (jenis === 'BP21' && x === 'TaxObjectCode') r.Deemed = '';
+    if (r.TaxCertificate !== 'ETC') r.Rate = '';
+    return true;
+  }
+  /* Kelompok TER yang cocok dengan pasangan bruto dan tarif, misalnya dari export SPT Masa */
+  const golCocok = (bruto, tarif) => ['A', 'B', 'C'].filter(g => lapis(TER[g], bruto) === tarif);
   const NOL22 = '000000';
   /* Baris mentah + data pemotong menjadi nilai akhir yang akan ditulis ke XML */
   function lengkapi(jenis, r, p) {
@@ -350,10 +368,15 @@
     if (!tin) umum.push({ lv:'e', f:'TIN', m:'NPWP pemotong belum diisi.', s:'Isi NPWP 16 digit yang sama dengan NPWP saat login Coretax.' });
     else if (p.hilangTin) umum.push({ lv:'e', f:'TIN', m:'NPWP pemotong ' + tin + ' kemungkinan rusak karena tersimpan sebagai angka di Excel.', s:'Ketik ulang NPWP 16 digit.' });
     else if (!/^\d{16}$/.test(tin)) umum.push({ lv:'e', f:'TIN', m:'NPWP pemotong harus 16 digit angka, sekarang ' + tin.length + ' karakter.', s:tin.length === 15 ? 'NPWP lama 15 digit milik badan diawali angka 0 menjadi 0' + tin + '.' : 'Cocokkan dengan NPWP saat login Coretax.', fix:/^\d{15}$/.test(tin) ? { TIN:'0' + tin } : null });
-    if (!rows.length) umum.push({ lv:'e', f:'', m:'Belum ada data pegawai.', s:'Tambah baris secara manual atau unggah Excel.' });
+    if (!rows.length) umum.push({ lv:'e', f:'', m:'Belum ada data pegawai.', s:'Tambah baris secara manual atau buka file Excel.' });
     rows.forEach((r, i) => {
       const v = opsi.apaAdanya ? r : lengkapi(jenis, r, p); akhir.push(v);
       const a = periksa(jenis, v, p, { hilang:r._hilang, dariXml:opsi.apaAdanya });
+      if (jenis === 'BPMP' && r._spt && r._spt.tarif !== '' && r._spt.bruto === r.Gross && v.TaxCertificate !== 'ETC') {
+        const g = golCocok(+r.Gross, +r._spt.tarif), pilihan = PTKP12.map(q => q[0]).filter(q => g.includes(golTer(q))).join(', '), pt = v.StatusTaxExemption, q = a.find(z => z.f === 'StatusTaxExemption' && z.lv === 'e');
+        if (g.length && !pt && q) q.s = 'Tidak tercantum di export SPT Masa. Tarifnya di sana ' + r._spt.tarif.replace('.', ',') + '%, jadi kemungkinannya: ' + pilihan + '.';
+        else if (g.length && pt && golTer(pt) && !g.includes(golTer(pt))) a.push({ lv:'w', f:'StatusTaxExemption', m:'PTKP ' + pt + ' tidak cocok dengan tarif di SPT Masa.', s:'Dengan bruto yang sama, tarif di SPT Masa ' + r._spt.tarif.replace('.', ',') + '%. Tarif itu untuk PTKP: ' + pilihan + '.', fix:null });
+      }
       const kd = [v.CounterpartTin || v.CounterpartPassport, v.TaxPeriodYear, v.TaxPeriodMonth || v.TaxPeriodMonthStart + '-' + v.TaxPeriodMonthEnd, v.TaxObjectCode, v.DocumentNumber || '', jenis === 'BP21' ? v.Gross + v.WithholdingDate : ''].join('|');
       if (v.CounterpartTin && v.CounterpartTin !== NIK_SEMENTARA) { if (kd in lihat) a.push({ lv:'w', f:'CounterpartTin', m:'Data ganda dengan pegawai nomor ' + (lihat[kd] + 1) + ' (NIK, masa, dan kode objek sama).', s:'Hapus salah satunya agar bukti potong tidak terbit dua kali.', fix:null }); else lihat[kd] = i; }
       hasil.push(a);
@@ -463,6 +486,65 @@
   /* ---------- 7. MEMBACA EXCEL ---------- */
   const alias = {}; Object.keys(JENIS).forEach(k => { const a = alias[k] = {}; JENIS[k].fields.forEach(f => (f.djp || []).forEach(d => { a[kunci(d)] = f.x; })); JENIS[k].fields.forEach(f => { a[kunci(f.x)] = f.x; a[kunci(f.l)] = f.x; }); });
   const KEPALA = { npwppemotong:'tin', idtkupemotong:'nitku', tahunpajak:'tahun', masapajakbulan:'masa', masapajak:'masa', tanggalpemotongan:'tanggal' };
+  const hurufKolom = n => { let s = ''; while (n) { s = String.fromCharCode(65 + (n - 1) % 26) + s; n = Math.floor((n - 1) / 26); } return s; };
+  /* Letak kolom di sheet DATA converter DJP (sama dengan assets/cetakan, dijaga oleh uji) */
+  const LETAK_DJP = {
+    A1:{ sheet:'DATA', awal:4, kolom:'WorkForSecondEmployer TaxPeriodMonthStart TaxPeriodMonthEnd TaxPeriodYear CounterpartOpt CounterpartPassport CounterpartTin TaxExemptOpt CounterpartPosition TaxObjectCode StatusOfWithholding NumberOfMonths SalaryPensionJhtTht GrossUpOpt IncomeTaxBenefit OtherBenefit Honorarium InsurancePaidByEmployer Natura TantiemBonusThr PensionContributionJhtThtFee Zakat PrevWhTaxSlip TaxCertificate Article21IncomeTax IDPlaceOfBusinessActivity WithholdingDate' },
+    A2:{ sheet:'DATA', awal:4, kolom:'WorkForSecondEmployer TaxPeriodMonthStart TaxPeriodMonthEnd TaxPeriodYear CounterpartTin CounterpartNipNrp TaxExemptOpt CounterpartPosition CounterpartRank TaxObjectCode StatusOfWithholding NumberOfMonths SalaryPensionJhtTht WifeBenefit ChildBenefit IncomeImprovementBenefit StructuralFunctionalBenefit RiceBenefit OtherBenefit OtherRegularIncome PensionContributionJhtThtFee Zakat PrevWhTaxSlip Article21IncomeTax IDPlaceOfBusinessActivity WithholdingDate' },
+    BPMP:{ sheet:'DATA', awal:5, kolom:'TaxPeriodMonth TaxPeriodYear CounterpartOpt CounterpartTin CounterpartPassport StatusTaxExemption Position TaxCertificate TaxObjectCode Gross Rate IDPlaceOfBusinessActivity WithholdingDate' },
+    BP21:{ sheet:'DATA', awal:4, kolom:'TaxPeriodMonth TaxPeriodYear CounterpartTin IDPlaceOfBusinessActivityOfIncomeRecipient StatusTaxExemption TaxCertificate TaxObjectCode Gross Deemed Rate Document DocumentNumber DocumentDate IDPlaceOfBusinessActivity WithholdingDate' }
+  };
+  Object.values(LETAK_DJP).forEach(q => { q.kolom = q.kolom.split(' ').reduce((o, x, i) => { o[x] = hurufKolom(i + 2); return o; }, {}); });
+
+  /* Digit ke-16 dan seterusnya hilang bila nomor tersimpan sebagai angka */
+  function ambilSel(row, hilang, f, q) {
+    const x = f.x; row[x] = normal(f, q.v);
+    if (q.t === 'n' && ((f.t === 'nik' && row[x].length === 16 && /0$/.test(row[x])) || (f.t === 'nitku' && row[x].length > 16) || (f.digit && row[x].length > 15))) { row[x] = f.t === 'teks' ? q.v.toLocaleString('en-US', { useGrouping:false }) : row[x]; hilang[x] = true; }
+  }
+
+  /* Export daftar bukti potong dari SPT Masa PPh 21 di Coretax. Tidak memuat PTKP, jabatan, masa pajak, dan dokumen. */
+  const SPT = { niknpwp:'nik', nama:'nama', nomorbuktipotong:'slip', kodeobjekpajak:'kode', penghasilanbrutorp:'bruto', penghasilanbruto:'bruto', tarifpajak:'tarif', fasilitasperpajakan:'fas', negara:'negara', idtempatkegiatanusaha:'nitku', status:'status' };
+  function bacaSpt(sel, rg) {
+    for (let r = rg.s.r; r <= Math.min(rg.e.r, 15); r++) {
+      const k = {}; for (let c = rg.s.c; c <= rg.e.c; c++) { const q = sel(r, c); if (!q || q.t !== 's') continue; const n = kunci(q.v), x = SPT[n] || (/^tanggalbuktipemotongan/.test(n) ? 'tgl' : ''); if (x && !(x in k)) k[x] = c; }
+      if (['nik', 'slip', 'kode', 'bruto'].every(x => x in k)) return { r, k };
+    }
+    return null;
+  }
+  function isiSpt(sel, rg, letak, sn, hasil, p) {
+    const n = {}, nitku = new Set(), tgl = new Set(), semua = []; let batal = 0;
+    for (let r = letak.r + 1; r <= rg.e.r; r++) {
+      const q = x => { const c = x in letak.k ? sel(r, letak.k[x]) : null; return c && c.t !== 'e' && !kosong(c.v) ? c : null; }, teks = x => q(x) ? String(q(x).v).trim() : '';
+      const m = /(\d{2})\D?(\d{3})\D?(\d{2})/.exec(teks('kode')); if (!q('nik') || !m) continue; // baris jumlah atau kosong
+      if (/batal|cancel|dihapus/i.test(teks('status'))) { batal++; continue; }
+      const kode = m[1] + '-' + m[2] + '-' + m[3], jenis = OBJ_TETAP.some(o => o[0] === kode) ? 'BPMP' : 'BP21', f = JENIS[jenis].f, row = {}, hilang = {}, isi = (x, dari) => { const c = q(dari); if (c) ambilSel(row, hilang, f[x], c); };
+      isi('_nama', 'nama'); isi('CounterpartTin', 'nik'); row.TaxObjectCode = kode; isi('Gross', 'bruto'); isi('TaxCertificate', 'fas'); isi('IDPlaceOfBusinessActivity', 'nitku'); isi('WithholdingDate', 'tgl');
+      if (/^tanpafasilitas/.test(kunci(row.TaxCertificate))) row.TaxCertificate = 'N/A';
+      if (jenis === 'BPMP' && teks('negara') && !/^(-|id|idn|indonesia)$/i.test(teks('negara'))) row.CounterpartOpt = 'Foreign';
+      const t = q('tarif') ? normal({ t:'tarif' }, q('tarif').v) : '';
+      row._spt = { slip:teks('slip'), tarif:t, bruto:row.Gross };
+      if (row.TaxCertificate === 'ETC' && t) row.Rate = t;
+      if (Object.keys(hilang).length) row._hilang = hilang;
+      const kol = {}; Object.entries({ _nama:'nama', CounterpartTin:'nik', TaxObjectCode:'kode', Gross:'bruto', Rate:'tarif', TaxCertificate:'fas', IDPlaceOfBusinessActivity:'nitku', WithholdingDate:'tgl' }).forEach(([x, d]) => { if (d in letak.k) kol[x] = hurufKolom(letak.k[d] + 1); });
+      row._asal = { sheet:sn, baris:r + 1, kolom:kol };
+      nitku.add(row.IDPlaceOfBusinessActivity || ''); tgl.add(row.WithholdingDate || ''); semua.push(row); (hasil[jenis] = hasil[jenis] || []).push(row); n[jenis] = (n[jenis] || 0) + 1;
+    }
+    // Nilai yang sama di semua baris dipindah ke Data pemotong agar cukup diubah sekali
+    const a = [...nitku][0] || '', tin = new Set([...nitku].map(z => z.slice(0, 16)));
+    if (tin.size === 1 && /^\d{16}$/.test([...tin][0]) && !semua.some(z => z._hilang && z._hilang.IDPlaceOfBusinessActivity)) { p.tin = [...tin][0]; if (nitku.size === 1) { p.nitku = a === p.tin + NOL22 ? '' : a; semua.forEach(z => { delete z.IDPlaceOfBusinessActivity; }); } }
+    if (tgl.size === 1 && isoSah([...tgl][0])) { p.tanggal = [...tgl][0]; p.tahun = p.tanggal.slice(0, 4); semua.forEach(z => { delete z.WithholdingDate; }); }
+    return { sheet:sn, spt:true, jumlah:semua.length, batal, per:n };
+  }
+
+  /* Pasangkan data XML dengan baris Excel: NIK dulu, lalu urutannya bila NIK muncul beberapa kali atau tidak ada */
+  function pasangExcel(d, baris) {
+    const per = {}, pakai = new Set(), hasil = new Array(d.rows.length).fill(null);
+    baris.forEach((r, i) => { const n = r.CounterpartTin; if (n) (per[n] = per[n] || []).push(i); });
+    d.rows.forEach((r, i) => { const k = (per[r.CounterpartTin] || []).filter(z => !pakai.has(z)); if (!k.length) return; const z = k.find(y => +baris[y].Gross === +r.Gross && r.Gross !== undefined) ; const y = z === undefined ? k[0] : z; pakai.add(y); hasil[i] = baris[y]; });
+    if (baris.length === d.rows.length) d.rows.forEach((r, i) => { if (!hasil[i] && !pakai.has(i)) { pakai.add(i); hasil[i] = baris[i]; } });
+    return hasil;
+  }
+
   function bacaExcel(XLSX, wb) {
     const p = {}, hasil = {}, info = [];
     const isiKepala = (k, c) => {
@@ -474,6 +556,7 @@
     wb.SheetNames.forEach(sn => {
       const ws = wb.Sheets[sn]; if (!ws || !ws['!ref'] || /^(contoh|kamus|keterangan|ref)/i.test(sn.trim())) return;
       const rg = XLSX.utils.decode_range(ws['!ref']), sel = (r, c) => ws[XLSX.utils.encode_cell({ r, c })];
+      const spt = bacaSpt(sel, rg); if (spt) { info.push(isiSpt(sel, rg, spt, sn, hasil, p)); return; }
       let baik = null;
       for (let r = rg.s.r; r <= Math.min(rg.e.r, 15); r++) for (const k of Object.keys(JENIS)) {
         const peta = {}; let n = 0;
@@ -488,18 +571,18 @@
         for (let d = c + 1; d <= Math.min(c + 3, rg.e.c); d++) { const z = sel(r, d); if (z && !kosong(z.v)) { if (d === c + 1 || /^['\d][\d.\-]+$/.test(String(z.v).trim())) isiKepala(k, z); break; } }
       }
       if (!baik) return;
-      const j = JENIS[baik.k], rows = hasil[baik.k] = hasil[baik.k] || []; let ada = 0;
+      const j = JENIS[baik.k], rows = hasil[baik.k] = hasil[baik.k] || [], kolom = {}; let ada = 0;
+      Object.keys(baik.peta).forEach(c => { kolom[baik.peta[c]] = hurufKolom(+c + 1); });
       for (let r = baik.r + 1; r <= rg.e.r; r++) {
         const row = {}, hilang = {}; let isi = 0;
         Object.keys(baik.peta).forEach(c => {
           const x = baik.peta[c], f = j.f[x], q = sel(r, +c); if (!q || kosong(q.v)) return;
           if (q.t === 'e') { row[x] = q.w || '#ERROR'; isi++; return; }
-          row[x] = normal(f, q.v); if (!q.f) isi++;
-          if (q.t === 'n' && ((f.t === 'nik' && row[x].length === 16 && /0$/.test(row[x])) || (f.t === 'nitku' && row[x].length > 16) || (f.digit && row[x].length > 15))) { row[x] = f.t === 'teks' ? q.v.toLocaleString('en-US', { useGrouping:false }) : row[x]; hilang[x] = true; }
+          ambilSel(row, hilang, f, q); if (!q.f) isi++;
         });
         if (!isi) continue;
         if (Object.keys(hilang).length) row._hilang = hilang;
-        row._asal = { sheet:sn, baris:r + 1 }; rows.push(row); ada++;
+        row._asal = { sheet:sn, baris:r + 1, kolom }; rows.push(row); ada++;
       }
       // Kolom yang judulnya hilang atau berubah: tanpa peringatan, isinya akan dianggap kosong atau 0
       const dikenal = Object.values(baik.peta), takAda = j.fields.filter(f => f.t !== 'nama' && !dikenal.includes(f.x)).map(f => ({ l:f.l, r:!!f.r })), asing = [];
@@ -548,7 +631,7 @@
     const tambah = (tipe, b, k) => { const id = tipe + b; if (!sudah[id]) { sudah[id] = 1; lokasi.push({ tipe, b, k:k || 0 }); } };
     let m, re = /(?:line|lineNumber)\D{0,4}(\d+)(?:\D{1,14}(?:position|pos|col(?:umn)?)\D{0,4}(\d+))?/gi; while ((m = re.exec(s))) tambah('xml', +m[1], +m[2]);
     re = /\((\d+)\s*,\s*(\d+)\)/g; while ((m = re.exec(s))) tambah('xml', +m[1], +m[2]);
-    re = /(?:baris|row|data|record|pegawai)\s*(?:ke|no\.?|nomor|number|#)?[\s\-:]*(\d{1,6})(?!\d)/gi; while ((m = re.exec(s))) tambah('data', +m[1]);
+    re = /(?:baris|row|data|record|pegawai)\s*(?:ke|no\.?|nomor|number|#)?[\s\-:]*(\d{1,6})(?!\d)/gi; while ((m = re.exec(s))) { const n = +m[1], baris = /^(baris|row)/i.test(m[0]), muat = d && d.rek ? d.rek.length : Infinity; if (!baris || n <= muat) tambah('data', n); if (baris && d && d.jenis && d.u.jmlBaris >= n && (n > muat || d.rek.some(r => d.u.pos(r.node.o).b <= n && n <= d.u.pos(r.node.akhir).b))) tambah('mungkin', n); }
     if (!lokasi.length && (m = /^\s*(\d{1,7})(?:\s*[,;:]\s*(\d+))?\s*$/.exec(s))) tambah('xml', +m[1], +m[2]);
     const kolom = Object.keys(semuaNama).filter(x => new RegExp('\\b' + x + '\\b').test(s)); arti.forEach(k => { if (k.f && !kolom.includes(k.f)) kolom.push(k.f); });
     const temuan = [];
@@ -556,13 +639,13 @@
       const j = JENIS[d.jenis], tak = {};
       const taruh = (i, f, b, k, alasan) => { const id = i + '|' + f + '|' + alasan; if (tak[id]) return; tak[id] = 1; temuan.push({ i, f, b, k, alasan }); };
       lokasi.forEach(l => {
-        if (l.tipe === 'xml') {
+        if (l.tipe === 'xml' || l.tipe === 'mungkin') {
           if (l.b > d.u.jmlBaris) return taruh(-1, '', l.b, l.k, 'luar');
           const o = d.u.awalBaris[l.b - 1] + Math.max(0, (l.k || 1) - 1), awal = d.u.awalBaris[l.b - 1], ujung = l.k && d.u.jmlBaris < 5 ? o : (d.u.awalBaris[l.b] || d.u.teks.length) - 1;
           const i = d.rek.findIndex(r => r.node.o <= ujung && r.node.akhir > (l.k && d.u.jmlBaris < 5 ? o : awal));
           let f = ''; if (i >= 0) { const p = d.rek[i].peta; f = Object.keys(p).find(x => l.k && d.u.jmlBaris < 5 ? (p[x].o <= o && p[x].akhir >= o) : (p[x].o >= awal && p[x].o <= ujung)) || ''; }
           else { const t = d.u.akar.anak[0].anak.find(q => q.n === 'TIN'); if (t && d.u.pos(t.o).b === l.b) f = 'TIN'; }
-          taruh(i, f, l.b, l.k, 'xml');
+          taruh(i, f, l.b, l.k, l.tipe);
         } else if (d.rek[l.b - 1]) { const r = d.rek[l.b - 1], f = kolom.find(x => r.peta[x]) || '', q = d.u.pos(f ? r.peta[f].o : r.node.o); taruh(l.b - 1, f, q.b, q.k, 'data'); }
         else taruh(-1, '', l.b, 0, 'luar');
       });
@@ -571,5 +654,5 @@
     return { arti:spesifik, lokasi, kolom, temuan };
   }
 
-  return { JENIS, BULAN, TER, OBJEK21, KAMUS_ERROR, normal, lengkapi, periksa, periksaSemua, buatXml, barisXml, bacaXml, bacaExcel, bacaError, tarifTer, golTer, labelPilih, kosong, isoSah, namaKolom:semuaNama };
+  return { JENIS, BULAN, TER, OBJEK21, KAMUS_ERROR, normal, lengkapi, periksa, periksaSemua, buatXml, barisXml, bacaXml, bacaExcel, bacaError, pasangExcel, LETAK_DJP, hurufKolom, tarifRumus, lepasTarif, golCocok, tarifTer, golTer, labelPilih, kosong, isoSah, namaKolom:semuaNama };
 });

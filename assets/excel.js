@@ -1,0 +1,90 @@
+/* Menulis data ke file Excel yang sudah jadi (template kita atau converter DJP).
+   SheetJS versi gratis membuang warna, pilihan, dan peta XML, jadi isi sel ditulis langsung ke berkas asalnya. */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./mesin.js'));
+  else root.TulisExcel = factory(root.Mesin);
+})(typeof self !== 'undefined' ? self : this, function (M) {
+  'use strict';
+  const J = M.JENIS, SHEET = { mulai:1, A1:3, A2:4, BPMP:5, BP21:6 }, AWAL = 6, AKHIR = 1005; // susunan template/Template-Bupot-PPh21.xlsx
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+  const nomorKolom = s => [...s].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0);
+  const serial = iso => Math.round((Date.parse(iso + 'T00:00:00Z') - Date.UTC(1899, 11, 30)) / 864e5);
+  const berangka = v => /^-?\d+(\.\d+)?$/.test(v);
+  const geser = (rumus, dari, ke) => rumus.replace(/(^|[^A-Za-z$\d])([A-Z]{1,2})(\d+)(?!\d)/g, (a, p, k, b) => +b === dari ? p + k + ke : a);
+
+  const sel = (alamat, gaya, isi, rumus) => {
+    const s = `<c r="${alamat}"${gaya ? ` s="${gaya}"` : ''}`;
+    if (rumus) return `${s}>${rumus}${isi === undefined ? '' : `<v>${isi}</v>`}</c>`;
+    if (isi === '' || isi === null || isi === undefined) return gaya ? s + '/>' : '';
+    return typeof isi === 'number' ? `${s}><v>${isi}</v></c>` : `${s} t="inlineStr"><is><t xml:space="preserve">${esc(isi)}</t></is></c>`;
+  };
+  /* Nilai teks menjadi angka atau tanggal Excel sesuai jenis kolomnya; yang salah ditulis apa adanya */
+  function nilaiSel(f, v, rusak) {
+    if (M.kosong(v)) return '';
+    v = String(v);
+    if (f.t === 'tanggal') return M.isoSah(v) ? serial(v) : v;
+    if (/^(uang|tarif|bulan|tahun|bulat)$/.test(f.t) || rusak) return berangka(v) ? +v : v;
+    return v;
+  }
+  const teksPilihan = (f, v) => { const e = f.t === 'pilih' && f.e.find(q => q[0] === v); return !e ? v : f.kodeSaja ? `${e[0]} - ${e[1]}`.slice(0, 200) : e[1]; };
+
+  function buka(XLSX, b64) {
+    const zip = XLSX.CFB.read(b64, { type:'base64' }), cari = n => zip.FileIndex[zip.FullPaths.findIndex(p => p.replace(/^Root Entry\//, '') === n)];
+    return {
+      baca:n => new TextDecoder().decode(Uint8Array.from(cari(n).content)),
+      tulis:(n, t) => { const e = cari(n); e.content = new TextEncoder().encode(t); e.size = e.content.length; },
+      simpan:() => new Uint8Array(XLSX.CFB.write(zip, { fileType:'zip', type:'array', compression:true }))
+    };
+  }
+  const isiSel = (xml, alamat, isi) => xml.replace(new RegExp(`<c r="${alamat}"(?: s="(\\d+)")?[^>]*?(?:/>|>.*?</c>)`), (a, g) => sel(alamat, g, isi));
+
+  /* Template kita: semua jenis dalam satu file. Isian yang kosong tetap kosong karena dihitung otomatis. */
+  function templat(XLSX, cetakan, semua, p) {
+    const z = buka(XLSX, cetakan.b64), jalur = k => `xl/worksheets/sheet${SHEET[k]}.xml`, letak = {};
+    let m = z.baca(jalur('mulai')); const angka = v => berangka(String(v || '')) ? +v : v;
+    [['C5', p.hilangTin ? angka(p.tin) : p.tin], ['C6', p.nitku], ['C7', angka(p.tahun)], ['C8', angka(p.masa)], ['C9', M.isoSah(p.tanggal || '') ? serial(p.tanggal) : p.tanggal]].forEach(([a, v]) => { m = isiSel(m, a, v); });
+    z.tulis(jalur('mulai'), m);
+    Object.keys(J).forEach(k => {
+      const rows = semua[k] || []; if (!rows.length) return;
+      let x = z.baca(jalur(k)); const fs = J[k].fields, kol = fs.map((_, i) => M.hurufKolom(i + 2)), gaya = {}, akhir = AWAL + rows.length - 1;
+      x.replace(/<col [^>]*>/g, c => { const g = /style="(\d+)"/.exec(c), a = +/min="(\d+)"/.exec(c)[1], b = +/max="(\d+)"/.exec(c)[1]; if (g) for (let i = a; i <= b; i++) gaya[i] = g[1]; });
+      const pola = /<c r="A6"[^>]*s="(\d+)"[^>]*><f>(.*?)<\/f>/.exec(x);
+      const baris = rows.map((r, i) => { const b = AWAL + i; return `<row r="${b}">${sel('A' + b, pola[1], undefined, `<f>${geser(pola[2], AWAL, b)}</f>`)}${fs.map((f, n) => sel(kol[n] + b, gaya[n + 2], nilaiSel(f, teksPilihan(f, r[f.x]), r._hilang && r._hilang[f.x]))).join('')}</row>`; }).join('');
+      let taruh = false; x = x.replace(/<row r="(\d+)".*?<\/row>/g, (a, b) => { if (+b < AWAL || +b > akhir) return a; if (taruh) return ''; taruh = true; return baris; });
+      if (akhir > AKHIR) x = x.replace(/<conditionalFormatting sqref="[^"]*"/g, a => a.replace(String(AKHIR), akhir)).replace(/(<dimension ref="A1:[A-Z]+)\d+/, '$1' + akhir);
+      z.tulis(jalur(k), x); letak[k] = { sheet:J[k].sheet, awal:AWAL, kolom:fs.reduce((o, f, i) => { o[f.x] = kol[i]; return o; }, {}) };
+    });
+    const w = z.baca('xl/workbook.xml'); z.tulis('xl/workbook.xml', /<calcPr/.test(w) ? w.replace(/<calcPr[^>]*\/>/, '<calcPr calcId="191029" fullCalcOnLoad="1"/>') : w.replace('</workbook>', '<calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>'));
+    return { isi:z.simpan(), letak };
+  }
+
+  /* Converter DJP: satu file per jenis, berisi nilai akhir persis seperti yang masuk ke XML. */
+  function djp(XLSX, cetakan, jenis, rows, p) {
+    const z = buka(XLSX, cetakan.b64), jalur = 'xl/worksheets/sheet1.xml', a0 = cetakan.awal, akhir = a0 + rows.length - 1, f = J[jenis].f;
+    let x = z.baca(jalur); const pola = {}, dari = {};
+    new RegExp(`<row r="${a0}".*?</row>`).exec(x)[0].replace(/<c r="([A-Z]+)\d+"([^>]*?)(?:\/>|>(.*?)<\/c>)/g, (a, k, at, isi) => { pola[k] = { s:(/ s="(\d+)"/.exec(at) || [])[1], f:(/<f>(.*?)<\/f>/.exec(isi || '') || [])[1] }; return a; });
+    Object.keys(cetakan.kolom).forEach(k => { dari[cetakan.kolom[k]] = k; if (!pola[cetakan.kolom[k]]) pola[cetakan.kolom[k]] = {}; });
+    const urut = Object.keys(pola).sort((a, b) => nomorKolom(a) - nomorKolom(b)), bersama = {}; let si = 0;
+    // Rumus TER converter panjangnya ribuan karakter; ditulis sekali lalu dirujuk baris berikutnya
+    const rumus = (k, b) => { const t = pola[k].f; if (t.length < 150) return `<f>${geser(t, a0, b)}</f>`; if (k in bersama) return `<f t="shared" si="${bersama[k]}"/>`; bersama[k] = si++; return `<f t="shared" ref="${k}${b}:${k}${akhir}" si="${bersama[k]}">${geser(t, a0, b)}</f>`; };
+    const baris = rows.map((r, i) => {
+      const b = a0 + i, v = M.lengkapi(jenis, r, p), t = M.tarifRumus(jenis, v);
+      return `<row r="${b}">${urut.map(k => {
+        const c = dari[k], q = pola[k];
+        if (!c) return q.f ? sel(k + b, q.s, undefined, rumus(k, b)) : sel(k + b, q.s);
+        const isi = nilaiSel(f[c], v[c], r._hilang && r._hilang[c]);
+        return c === 'Rate' && q.f && t !== null && isi === t ? sel(k + b, q.s, isi, rumus(k, b)) : sel(k + b, q.s, isi);
+      }).join('')}</row>`;
+    }).join('');
+    x = x.replace(new RegExp(`<row r="${a0}".*?</row>`), () => baris);
+    x = isiSel(x, cetakan.tin, p.hilangTin && berangka(p.tin) ? +p.tin : p.tin);
+    x = x.replace(/(<dimension ref="A1:[A-Z]+)\d+/, '$1' + akhir);
+    const panjang = s => s.replace(new RegExp(`\\b([A-Z]+)${a0}:([A-Z]+)\\d+`, 'g'), `$1${a0}:$2${akhir}`);
+    x = x.replace(/ sqref="[^"]*"/g, a => / sqref="[A-Z]+\d+"/.test(a) ? a : panjang(a)).replace(/<xm:sqref>[^<]*/g, panjang);
+    x = x.replace(/<selection [^>]*\/>/, '').replace(/ topLeftCell="[^"]*"/, '');
+    z.tulis(jalur, x);
+    z.tulis('xl/tables/table1.xml', z.baca('xl/tables/table1.xml').replace(/( ref="[A-Z]+\d+:[A-Z]+)\d+/g, '$1' + akhir));
+    return { isi:z.simpan(), letak:{ [jenis]:{ sheet:'DATA', awal:a0, kolom:cetakan.kolom } } };
+  }
+  return { templat, djp };
+});
