@@ -6,9 +6,9 @@
   const h = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
   const angka = n => Number(n).toLocaleString('id-ID', { maximumFractionDigits:2 });
   const CAP = { e:'Salah', w:'Perlu dicek', i:'Catatan' };
-  const PER = 50, VERSI = '1.4';
+  const PER = 50, VERSI = '1.5';
 
-  const S = { jenis:'A1', p:{ tin:'', nitku:'', tahun:'', masa:'', tanggal:'' }, rows:{ A1:[], A2:[], BPMP:[], BP21:[] }, hal:0, saring:false, cek:null, buka:-1, berkas:[], ubah:false, xmlAkhir:null, riwayat:[], xmlError:null, xmlCek:null };
+  const S = { jenis:'A1', p:{ tin:'', nitku:'', tahun:'', masa:'', tanggal:'' }, rows:{ A1:[], A2:[], BPMP:[], BP21:[] }, tahunan:null, masa:0, turun:null, hal:0, saring:false, cek:null, buka:-1, berkas:[], ubah:false, xmlAkhir:null, riwayat:[], xmlError:null, xmlCek:null };
   const rows = () => S.rows[S.jenis];
 
   /* ---------- Tab ---------- */
@@ -39,6 +39,28 @@
     return 'Ubah: ' + Object.keys(fix).map(x => { const f = (J[S.jenis].f[x] || {}), v = fix[x]; return (f.l || M.namaKolom[x] || x) + ' = ' + (v === '' ? 'kosongkan' : f.t === 'bulan' ? M.BULAN[v - 1] : f.t === 'pilih' ? M.labelPilih(f, v) : f.t === 'tarif' ? String(v).replace('.', ',') : v); }).join(', ');
   }
 
+  /* ---------- Data setahun: pilih masa, lalu daftar BPMP dan A1/A2 terbentuk sendiri ---------- */
+  const TETAP = ['BPMP', 'A1', 'A2'], setahun = () => !!S.tahunan && S.jenis !== 'BP21', namaA = { BPMP:'BPMP', A1:'A1', A2:'A2' };
+  function pilihMasa(m, awal, tanggal) {
+    if (!awal) M.serap(S.tahunan, S.rows, S.masa);
+    const t = S.turun = M.turunkan(S.tahunan, m); S.masa = m; S.p.masa = String(m); S.p.tanggal = tanggal || (/^\d{4}$/.test(S.p.tahun) ? M.akhirBulan(S.p.tahun, m) : '');
+    TETAP.forEach(k => { S.rows[k] = t.hasil[k]; });
+    gantiJenis(!awal && S.jenis !== 'BP21' && S.rows[S.jenis].length ? S.jenis : TETAP.find(k => S.rows[k].length) || 'BPMP');
+  }
+  function gambarMasa() {
+    const K = $('masa-setahun'); K.hidden = !setahun(); if (K.hidden) return;
+    const hitung = Array.from({ length:12 }, (_, i) => { const n = { BPMP:0, A1:0, A2:0, kosong:0 }; if (i + 1 === S.masa) TETAP.forEach(k => { n[k] = S.rows[k].length; }); else Object.keys(S.tahunan).forEach(k => S.tahunan[k].forEach(r => { const b = M.bentukMasa(k, r, i + 1); if (b in n && !(r._lewati || []).includes(b + (i + 1))) n[b]++; })); return n; });
+    const isi = TETAP.filter(k => S.rows[k].length), kos = S.turun.kosong, nm = M.BULAN[S.masa - 1];
+    K.innerHTML = `<h3>Pilih masa pajak</h3><p>File ini memuat data setahun. Di masa terakhirnya bekerja, pegawai otomatis dibuatkan A1/A2, bukan BPMP.</p><div class="bulan">${hitung.map((n, i) => { const a = TETAP.filter(k => n[k]).map(k => `${n[k]} ${namaA[k]}`); return `<button type="button" data-m="${i + 1}" aria-pressed="${i + 1 === S.masa}"${a.length ? '' : ' class="sepi"'}><b>${M.BULAN[i].slice(0, 3)}</b>${(a.length ? a : ['belum ada']).map(z => `<span>${z}</span>`).join('')}</button>`; }).join('')}</div>
+      <p><b>Masa ${nm} ${h(S.p.tahun)}:</b> ${isi.length ? `${isi.map(k => `${S.rows[k].length} ${namaA[k]}`).join(' dan ')}, jadi ${isi.length} file XML.` : 'belum ada bruto yang terisi.'}</p>${kos.length && isi.length ? `<div class="info w"><p><b>${kos.length} pegawai belum diisi bruto ${nm}</b> sehingga tidak ikut: ${kos.slice(0, 5).map(r => h(r._nama || r.CounterpartTin || 'tanpa nama')).join(', ')}${kos.length > 5 ? `, dan ${kos.length - 5} lainnya` : ''}. Bila sudah berhenti, isi Bulan Berhenti di Excel.</p></div>` : ''}${isi.length > 1 ? `<div class="aksi"><button type="button" class="btn" id="buat-masa">Buat ${isi.length} XML masa ${nm}</button></div><div id="berkas-masa" aria-live="polite"></div>` : ''}`;
+    if ($('buat-masa')) $('buat-masa').onclick = () => {
+      const jadi = []; let gagal = '';
+      isi.forEach(k => { const c = M.periksaSemua(k, S.rows[k], S.p), um = c.umum.filter(q => q.lv === 'e'); if (um.length) { gagal = um.map(q => h(q.m)).join(' '); return; } const b = susunXml(k, c, 0); if (!b.length) gagal += ` Belum ada data ${namaA[k]} yang siap.`; if (c.barisSalah) gagal += ` ${c.barisSalah} data ${namaA[k]} masih salah dan tidak ikut.`; jadi.push(...b); });
+      catatXml(jadi); $('berkas-masa').innerHTML = (gagal ? `<div class="info e">${gagal}</div>` : '') + (jadi.length ? daftarBerkas(jadi) : '');
+    };
+  }
+  $('masa-setahun').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) { pilihMasa(+b.dataset.m); const q = document.querySelector(`[data-m="${S.masa}"]`); if (q) q.focus(); } });
+
   /* ---------- Data pemotong ---------- */
   const FP = [
     { x:'tin', l:'NPWP Pemotong', t:'nik', r:1, h:'16 digit, sama dengan NPWP login Coretax.' },
@@ -48,11 +70,12 @@
     { x:'tanggal', l:'Tanggal Pemotongan', t:'tanggal', r:1 }
   ];
   function gambarPemotong() {
-    $('form-pemotong').innerHTML = FP.filter(f => !f.hanya || f.hanya.includes(S.jenis)).map(f => kolom(f, S.p[f.x], 'pm-' + f.x, f.x === 'nitku' && /^\d{16}$/.test(S.p.tin) ? S.p.tin + '000000' : undefined)).join('');
+    $('form-pemotong').innerHTML = FP.filter(f => f.x === 'masa' && setahun() ? false : !f.hanya || f.hanya.includes(S.jenis)).map(f => kolom(f, S.p[f.x], 'pm-' + f.x, f.x === 'nitku' && /^\d{16}$/.test(S.p.tin) ? S.p.tin + '000000' : undefined)).join('');
   }
   $('form-pemotong').addEventListener('change', e => {
     const x = e.target.dataset.x; if (!x) return; const f = FP.find(q => q.x === x);
     S.p[x] = M.normal(f, e.target.value); if (x === 'tin') delete S.p.hilangTin; S.ubah = true; if (f.t !== 'tanggal' && f.t !== 'bulan') e.target.value = S.p[x];
+    if (x === 'tahun' && S.tahunan && S.masa && /^\d{4}$/.test(S.p.tahun)) { S.p.tanggal = M.akhirBulan(S.p.tahun, S.masa); if ($('pm-tanggal')) $('pm-tanggal').value = S.p.tanggal; }
     if (x === 'tin') { const n = $('pm-nitku'); if (n) n.placeholder = /^\d{16}$/.test(S.p.tin) ? 'Otomatis: ' + S.p.tin + '000000' : ''; }
     segar();
   });
@@ -71,7 +94,7 @@
 
   function segar() {
     S.cek = M.periksaSemua(S.jenis, rows(), S.p); S.berkas.forEach(b => URL.revokeObjectURL(b.url)); S.berkas = [];
-    gambarJenis(); gambarDaftar(); gambarPesanPemotong();
+    gambarJenis(); gambarMasa(); gambarDaftar(); gambarPesanPemotong();
   }
   function gambarPesanPemotong() {
     const kotak = $('form-pemotong').querySelector('[data-k=tin]'); if (!kotak) return;
@@ -80,7 +103,7 @@
   function gambarDaftar() {
     const c = S.cek, R = rows(), n = R.length; $('judul-daftar').textContent = S.jenis === 'BP21' ? 'Data penerima penghasilan' : 'Data pegawai';
     $('tambah').textContent = 'Tambah ' + orang(); $('simpan-excel').hidden = $('kosongkan').hidden = !n;
-    if (!n) { $('ringkas').innerHTML = ''; $('unduh').innerHTML = ''; $('daftar').innerHTML = `<div class="kosong"><p>Belum ada data untuk ${h(J[S.jenis].judul)}. Tambah satu per satu, atau buka file Excel di atas.</p></div>`; return; }
+    if (!n) { $('ringkas').innerHTML = ''; $('unduh').innerHTML = ''; $('daftar').innerHTML = `<div class="kosong"><p>Belum ada data untuk ${h(J[S.jenis].judul)}${setahun() ? ' di masa ' + M.BULAN[S.masa - 1] : ''}. Tambah satu per satu, atau buka file Excel di atas.</p></div>`; return; }
     const aman = c.hasil.reduce((t, a) => t + a.filter(q => q.aman && q.fix).length, 0);
     $('ringkas').innerHTML = `<div class="status"><span class="cap ok">${n - c.barisSalah} dari ${n} siap</span>${c.barisSalah ? `<span class="cap e">${c.barisSalah} ${orang()} ada yang salah</span>` : ''}${c.cek ? `<span class="cap w">${c.cek} perlu dicek</span>` : ''}${c.salah + c.cek ? `<label class="saring"><input type="checkbox" id="saring"${S.saring ? ' checked' : ''}> Tampilkan yang bermasalah saja</label>` : ''}${aman ? `<span class="kanan"><button type="button" class="btn mini sekunder" id="betul-semua">Perbaiki otomatis ${aman} hal</button></span>` : ''}</div>`;
     gambarSekaligus();
@@ -98,11 +121,13 @@
   $('daftar').onclick = e => {
     const t = e.target.closest('tr[data-i]'), b = e.target.closest('[data-hapus]'); if (!t) return; if (!b) return bukaForm(+t.dataset.i);
     if (!b.dataset.yakin) { b.dataset.yakin = 1; b.textContent = 'Yakin?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.yakin; b.textContent = 'Hapus'; } }, 4000); return; }
-    const [r] = rows().splice(+t.dataset.i, 1); S.ubah = true; segar(); $('ringkas').insertAdjacentHTML('afterbegin', `<div class="info">${h(r._nama || r.CounterpartTin || 'Data')} dihapus. <button type="button" class="btn mini sekunder" id="urungkan">Batalkan</button></div>`);
-    const j = S.jenis, i = +t.dataset.i; $('urungkan').onclick = () => { S.rows[j].splice(i, 0, r); segar(); };
+    const [r] = rows().splice(+t.dataset.i, 1); lewati(r, true); S.ubah = true; segar(); $('ringkas').insertAdjacentHTML('afterbegin', `<div class="info">${h(r._nama || r.CounterpartTin || 'Data')} dihapus${setahun() && r._induk ? ` dari masa ${M.BULAN[S.masa - 1]}. Datanya di Excel setahun tidak ikut dihapus` : ''}. <button type="button" class="btn mini sekunder" id="urungkan">Batalkan</button></div>`);
+    const j = S.jenis, i = +t.dataset.i; $('urungkan').onclick = () => { S.rows[j].splice(i, 0, r); lewati(r, false); segar(); };
   };
+  /* Data setahun: hapus hanya berlaku untuk masa yang sedang dibuka */
+  function lewati(r, ya) { const d = S.tahunan && r && r._induk; if (!d) return; const k = S.jenis + S.masa; d._lewati = (d._lewati || []).filter(q => q !== k).concat(ya ? [k] : []); }
   $('tambah').onclick = () => { S.rows[S.jenis].push({}); S.ubah = true; S.saring = false; segar(); S.hal = Math.floor((rows().length - 1) / PER); bukaForm(rows().length - 1); };
-  $('kosongkan').onclick = e => { const b = e.currentTarget; if (b.dataset.yakin) { delete b.dataset.yakin; b.textContent = 'Kosongkan'; S.rows[S.jenis] = []; segar(); } else { b.dataset.yakin = 1; b.textContent = `Yakin hapus ${rows().length} data?`; setTimeout(() => { delete b.dataset.yakin; b.textContent = 'Kosongkan'; }, 4000); } };
+  $('kosongkan').onclick = e => { const b = e.currentTarget; if (b.dataset.yakin) { delete b.dataset.yakin; b.textContent = 'Kosongkan'; if (setahun()) { S.tahunan = null; TETAP.forEach(k => { S.rows[k] = []; }); gantiJenis(S.jenis); } else { S.rows[S.jenis] = []; segar(); } } else { b.dataset.yakin = 1; b.textContent = setahun() ? 'Yakin hapus data setahun?' : `Yakin hapus ${rows().length} data?`; setTimeout(() => { delete b.dataset.yakin; b.textContent = 'Kosongkan'; }, 4000); } };
 
   /* PTKP dan jabatan tidak ada di export SPT Masa, jadi bisa diisi ke banyak data sekaligus */
   function gambarSekaligus() {
@@ -161,7 +186,7 @@
   dlg.addEventListener('close', () => { const r = rows()[S.buka]; if (r && !J[S.jenis].fields.some(f => !M.kosong(r[f.x]))) rows().splice(S.buka, 1); S.buka = -1; segar(); });
   $('dlg-ok').onclick = $('dlg-tutup').onclick = tutup; $('dlg-form').onsubmit = e => { e.preventDefault(); };
   $('dlg-prev').onclick = () => bukaForm(S.buka - 1); $('dlg-next').onclick = () => bukaForm(S.buka + 1);
-  $('dlg-hapus').onclick = () => { rows().splice(S.buka, 1); S.buka = -1; S.ubah = true; tutup(); };
+  $('dlg-hapus').onclick = () => { lewati(rows().splice(S.buka, 1)[0], true); S.buka = -1; S.ubah = true; tutup(); };
 
   /* ---------- Unduh ---------- */
   function gambarUnduh() {
@@ -175,31 +200,34 @@
     $('unduh').innerHTML = `<div class="unduh">${s}</div>`; if ($('buat')) $('buat').onclick = buat;
   }
   function unduhBlob(isi, nama, tipe) { const url = URL.createObjectURL(new Blob([isi], { type:tipe })), a = document.createElement('a'); a.href = url; a.download = nama; document.body.appendChild(a); a.click(); a.remove(); return url; }
-  function buat() {
-    const c = S.cek, ok = c.akhir.map((v, i) => i).filter(i => !c.hasil[i].some(q => q.lv === 'e')), per = +(($('pecah') || {}).value || 0) || ok.length, bagian = [];
+  /* Hasil dibaca ulang oleh pemeriksa XML sebelum diserahkan */
+  function susunXml(k, c, per) {
+    const ok = c.akhir.map((v, i) => i).filter(i => !c.hasil[i].some(q => q.lv === 'e')), bagian = []; if (!ok.length) return []; per = per || ok.length;
     for (let i = 0; i < ok.length; i += per) bagian.push(ok.slice(i, i + per));
-    const v0 = c.akhir[ok[0]], dasar = `${J[S.jenis].nama}_${S.p.tin}_${v0.TaxPeriodYear}${v0.TaxPeriodMonth ? '-' + String(v0.TaxPeriodMonth).padStart(2, '0') : ''}`;
-    // Hasil dibaca ulang oleh pemeriksa XML sebelum diserahkan
-    const jadi = bagian.map((b, n) => ({ nama:dasar + (bagian.length > 1 ? `_bagian${n + 1}` : '') + '.xml', xml:M.buatXml(S.jenis, S.p.tin, b.map(i => c.akhir[i])), n:b.length, ix:b }));
-    const gagal = jadi.find(b => M.bacaXml(b.xml).masalah.some(q => q.lv === 'e'));
-    if (gagal) { $('berkas').innerHTML = '<div class="info e">XML gagal lolos pemeriksaan akhir dan tidak diunduh. Buka tab Cek XML atau laporkan masalah ini.</div>'; return; }
-    S.berkas.forEach(b => URL.revokeObjectURL(b.url));
-    S.berkas = jadi.map(b => Object.assign(b, { url:URL.createObjectURL(new Blob([b.xml], { type:'application/xml' })) }));
-    const baru = jadi.map(b => ({ nama:b.nama, teks:b.xml, orang:b.ix.map(i => rows()[i]), jenis:S.jenis }));
-    S.riwayat = baru.concat(S.riwayat).slice(0, 40); S.xmlAkhir = baru[0]; S.xmlError = null;
-    if (jadi.length === 1) { const a = document.createElement('a'); a.href = S.berkas[0].url; a.download = jadi[0].nama; document.body.appendChild(a); a.click(); a.remove(); }
-    $('berkas').innerHTML = `<div class="info ok"><p><b>${jadi.length === 1 ? 'XML sudah diunduh.' : 'XML siap. Klik setiap file untuk mengunduh.'}</b> Bila Coretax menampilkan error, buka tab Baca error Coretax.</p></div><ul class="berkas">${S.berkas.map(b => `<li><a class="btn mini sekunder" href="${b.url}" download="${h(b.nama)}">${h(b.nama)}</a> ${b.n} ${orang()}</li>`).join('')}</ul>`;
+    const v0 = c.akhir[ok[0]], bl = v0.TaxPeriodMonth || (S.tahunan && k !== 'BP21' ? S.masa : ''), dasar = `${J[k].nama}_${S.p.tin}_${v0.TaxPeriodYear}${bl ? '-' + String(bl).padStart(2, '0') : ''}`;
+    return bagian.map((b, n) => ({ jenis:k, nama:dasar + (bagian.length > 1 ? `_bagian${n + 1}` : '') + '.xml', teks:M.buatXml(k, S.p.tin, b.map(i => c.akhir[i])), n:b.length, orang:b.map(i => S.rows[k][i]) }));
+  }
+  function catatXml(jadi) {
+    if (!jadi.length || jadi.some(b => M.bacaXml(b.teks).masalah.some(q => q.lv === 'e'))) return false;
+    S.berkas.forEach(b => URL.revokeObjectURL(b.url)); S.berkas = jadi; jadi.forEach(b => { b.url = URL.createObjectURL(new Blob([b.teks], { type:'application/xml' })); });
+    S.riwayat = jadi.concat(S.riwayat).slice(0, 40); S.xmlAkhir = jadi[0]; S.xmlError = null; return true;
+  }
+  const daftarBerkas = jadi => jadi[0].url ? `<div class="info ok"><p><b>${jadi.length === 1 && jadi[0].jenis === S.jenis ? 'XML sudah diunduh.' : 'XML siap. Klik setiap file untuk mengunduh.'}</b> Bila Coretax menampilkan error, buka tab Baca error Coretax.</p></div><ul class="berkas">${jadi.map(b => `<li><a class="btn mini sekunder" href="${b.url}" download="${h(b.nama)}">${h(b.nama)}</a> ${b.n} data, impor di menu ${h(J[b.jenis].menu)}</li>`).join('')}</ul>` : '<div class="info e">XML gagal lolos pemeriksaan akhir dan tidak diunduh. Buka tab Cek XML atau laporkan masalah ini.</div>';
+  function buat() {
+    const jadi = susunXml(S.jenis, S.cek, +(($('pecah') || {}).value || 0));
+    if (catatXml(jadi) && jadi.length === 1) { const a = document.createElement('a'); a.href = jadi[0].url; a.download = jadi[0].nama; document.body.appendChild(a); a.click(); a.remove(); }
+    $('berkas').innerHTML = daftarBerkas(jadi);
   }
 
   /* ---------- Excel ---------- */
   const bacaBerkas = (f, cara) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r[cara](f); });
   async function bacaBuku(f) {
     const d = M.bacaExcel(XLSX, XLSX.read(await bacaBerkas(f, 'readAsArrayBuffer'), { type:'array' }));
-    Object.values(d.hasil).forEach(a => a.forEach(r => { r._asal.berkas = f.name; })); return d;
+    Object.values(d.hasil).concat(Object.values(d.tahunan || {})).forEach(a => a.forEach(r => { r._asal.berkas = f.name; })); return d;
   }
   /* PTKP dan jabatan dari data yang sedang terbuka, dicocokkan lewat NIK */
   function lengkapiDariLama(baru) {
-    const kenal = {}; let n = 0; Object.keys(S.rows).forEach(k => S.rows[k].forEach(r => { if (!r.CounterpartTin) return; const q = kenal[r.CounterpartTin] = kenal[r.CounterpartTin] || {}; q.ptkp = r.StatusTaxExemption || r.TaxExemptOpt || q.ptkp; q.jab = r.Position || r.CounterpartPosition || q.jab; }));
+    const kenal = {}; let n = 0; Object.values(S.tahunan || {}).concat(Object.values(S.rows)).forEach(a => a.forEach(r => { if (!r.CounterpartTin) return; const q = kenal[r.CounterpartTin] = kenal[r.CounterpartTin] || {}; q.ptkp = r.StatusTaxExemption || r.TaxExemptOpt || q.ptkp; q.jab = r.Position || r.CounterpartPosition || q.jab; }));
     Object.keys(baru).forEach(k => baru[k].forEach(r => { const q = kenal[r.CounterpartTin], f = J[k].f; if (!q) return; if (q.ptkp && f.StatusTaxExemption) r.StatusTaxExemption = q.ptkp; if (q.jab && f.Position) r.Position = q.jab; n++; })); return n;
   }
   function pesanSpt(spt, kenal) {
@@ -214,11 +242,24 @@
       const d = await bacaBuku(f), ada = d.info.filter(q => q.jumlah), spt = ada.filter(q => q.spt);
       if (!d.info.length) { P.innerHTML = '<div class="info e"><p><b>Judul kolom tidak dikenali.</b> Yang bisa dibaca: template dari halaman ini, converter Excel DJP, dan export SPT Masa PPh 21 dari Coretax. Jangan mengubah judul kolomnya.</p></div>'; return; }
       if (!ada.length) { P.innerHTML = '<div class="info w"><p><b>File terbaca, tetapi belum ada data pegawai.</b> Isi mulai baris tepat di bawah judul kolom. Sheet Contoh tidak ikut dibaca.</p></div>'; return; }
-      if (Object.values(S.rows).some(r => r.length) && !confirm('Data yang sekarang ada di halaman ini akan diganti dengan isi Excel. Lanjutkan?')) { P.innerHTML = ''; return; }
+      // Pegawai tetap dan selain pegawai tetap ada di dua file; membuka yang satu tidak menghapus yang lain, asal pemotongnya sama
+      const bawa = { tetap:!!d.tahunan || TETAP.some(k => (d.hasil[k] || []).length), lain:!!(d.hasil.BP21 || []).length }, punya = { tetap:!!S.tahunan || TETAP.some(k => S.rows[k].length), lain:!!S.rows.BP21.length }, satu = !S.p.tin || !d.p.tin || S.p.tin === d.p.tin, simpan = g => punya[g] && !bawa[g] && satu;
+      if (((punya.tetap && !simpan('tetap')) || (punya.lain && !simpan('lain'))) && !confirm('Data yang sekarang ada di halaman ini akan diganti dengan isi Excel. Lanjutkan?')) { P.innerHTML = ''; return; }
       const kenal = spt.length ? lengkapiDariLama(d.hasil) : 0;
-      Object.keys(S.p).forEach(k => { S.p[k] = ''; }); delete S.p.hilangTin; Object.assign(S.p, d.p); Object.keys(S.rows).forEach(k => { S.rows[k] = d.hasil[k] || []; }); S.ubah = true;
-      const isi = Object.keys(J).filter(k => S.rows[k].length); gantiJenis(isi[0]);
-      P.innerHTML = `<div class="info ok"><p><b>${h(f.name)} terbaca:</b> ${isi.map(k => `${S.rows[k].length} data ${J[k].nama}`).join(', ')}. ${isi.length > 1 ? 'Setiap jenis menghasilkan XML sendiri, pilih jenisnya di atas. ' : ''}File ini hanya dibaca di perangkat Anda, tidak diunggah ke internet.</p></div>` + (spt.length ? pesanSpt(spt, kenal) : '') + ada.filter(q => !q.spt && (q.takAda.length || q.asing.length)).map(q => `<div class="info w"><p><b>Periksa judul kolom di sheet ${h(q.sheet)}.</b></p>${q.takAda.length ? `<p>Tidak ditemukan, sehingga dianggap kosong atau 0: ${q.takAda.map(z => h(z.l) + (z.r ? ' (wajib)' : '')).join(', ')}.</p>` : ''}${q.asing.length ? `<p>Judul yang tidak dikenali dan tidak ikut dibaca: ${q.asing.map(h).join(', ')}.</p>` : ''}<p>Kembalikan judulnya seperti template asli, lalu buka lagi.</p></div>`).join('');
+      const lama = Object.assign({}, S.p), kunciMasa = (a, p) => a.forEach(r => { [['TaxPeriodMonth', 'masa'], ['TaxPeriodYear', 'tahun'], ['WithholdingDate', 'tanggal']].forEach(([x, k]) => { if (M.kosong(r[x]) && p[k]) r[x] = p[k]; }); });
+      if (simpan('tetap')) { kunciMasa(d.hasil.BP21, d.p); Object.keys(d.p).forEach(k => { if (!S.p[k]) S.p[k] = d.p[k]; }); S.rows.BP21 = d.hasil.BP21; }
+      else {
+        const bp = simpan('lain') ? S.rows.BP21 : null; if (bp) kunciMasa(bp, lama);
+        Object.keys(S.p).forEach(k => { S.p[k] = ''; }); delete S.p.hilangTin; Object.assign(S.p, d.p); if (bp && !S.p.tin) S.p.tin = lama.tin;
+        S.tahunan = null; Object.keys(S.rows).forEach(k => { S.rows[k] = d.hasil[k] || []; }); if (bp) S.rows.BP21 = bp;
+      }
+      S.ubah = true; if (S.jenis === 'BP21' && bawa.tetap) S.jenis = 'BPMP';
+      if (d.tahunan) {
+        S.tahunan = d.tahunan; const terisi = Object.values(d.tahunan).flat().reduce((t, r) => Math.max(t, M.rentang(r).aktif.pop() || 0), 0), m = +d.p.masa >= 1 && +d.p.masa <= 12 ? +d.p.masa : terisi || 1, tg = d.p.tanggal || '';
+        pilihMasa(m, true, d.p.masa && tg >= `${d.p.tahun}-${String(m).padStart(2, '0')}-01` ? tg : '');
+      }
+      const isi = Object.keys(J).filter(k => (d.hasil[k] || []).length); if (isi.length) gantiJenis(isi[0]);
+      P.innerHTML = `<div class="info ok"><p><b>${h(f.name)} terbaca:</b> ${Object.keys(d.tahunan || {}).filter(k => d.tahunan[k].length).map(k => `${d.tahunan[k].length} ${k === 'A1' ? 'pegawai tetap swasta' : 'PNS/TNI/Polri'} (setahun)`).concat(isi.map(k => `${S.rows[k].length} data ${J[k].nama}`)).join(', ')}. ${!d.tahunan && isi.length > 1 ? 'Setiap jenis menghasilkan XML sendiri, pilih jenisnya di atas. ' : ''}File ini hanya dibaca di perangkat Anda, tidak diunggah ke internet.</p></div>` + (spt.length ? pesanSpt(spt, kenal) : '') + ada.filter(q => !q.spt && (q.takAda.length || q.asing.length)).map(q => `<div class="info w"><p><b>Periksa judul kolom di sheet ${h(q.sheet)}.</b></p>${q.takAda.length ? `<p>Tidak ditemukan, sehingga dianggap kosong atau 0: ${q.takAda.map(z => h(z.l) + (z.r ? ' (wajib)' : '')).join(', ')}.</p>` : ''}${q.asing.length ? `<p>Judul yang tidak dikenali dan tidak ikut dibaca: ${q.asing.map(h).join(', ')}.</p>` : ''}<p>Kembalikan judulnya seperti template asli, lalu buka lagi.</p></div>`).join('');
     } catch (e) { console.error(e); P.innerHTML = `<div class="info e"><p><b>File tidak dapat dibaca.</b> ${e.message === 'jenis' ? 'Simpan sebagai .xlsx lalu unggah lagi.' : 'Pastikan file tidak dikunci kata sandi, lalu simpan ulang sebagai .xlsx.'}</p></div>`; }
   }
   $('file-excel').onchange = e => { terimaExcel(e.target.files[0]); e.target.value = ''; };
@@ -227,18 +268,31 @@
   $('simpan-excel').onclick = () => {
     const lain = Object.keys(J).filter(k => k !== S.jenis && S.rows[k].length).map(k => J[k].nama);
     $('simpan-djp-ket').textContent = `Converter ${J[S.jenis].nama} dari DJP, sudah terisi ${rows().length} data. Isinya sama dengan XML dan bisa diekspor menjadi XML dari Excel. Nama ${orang()} tidak ikut karena converter tidak punya kolomnya.${lain.length ? ` ${lain.join(', ')} disimpan terpisah dari jenisnya masing-masing.` : ''}`;
-    $('simpan-kita-ket').textContent = `Lengkap dengan nama, petunjuk, dan pilihan isian. ${lain.length ? 'Semua jenis yang terisi masuk dalam satu file. ' : ''}Paling mudah untuk dilanjutkan, lalu dibuka lagi di halaman ini.`;
+    $('simpan-kita-ket').textContent = S.jenis === 'BP21' ? 'Template selain pegawai tetap, lengkap dengan nama dan petunjuk. Bisa dibuka lagi di halaman ini.' : 'Template pegawai tetap setahun: satu baris per pegawai dengan bruto Januari sampai Desember. Bulan berikutnya tinggal mengisi kolom bulannya, lalu buka lagi di sini.';
     $('simpan-pesan').innerHTML = ''; dlgSimpan.showModal();
   };
   $('simpan-tutup').onclick = () => dlgSimpan.close();
   async function simpanExcel(djp) {
-    const k = S.jenis, pesan = $('simpan-pesan'); pesan.innerHTML = '<div class="info">Menyiapkan Excel...</div>';
+    const k = S.jenis, pesan = $('simpan-pesan'), lain = k === 'BP21';
+    if (!djp && !lain && S.rows.BPMP.some(r => M.kosong(r.TaxPeriodMonth) && !S.p.masa)) { pesan.innerHTML = '<div class="info e">Isi dulu Masa Pajak di Data pemotong, agar brutonya masuk ke kolom bulan yang benar.</div>'; return; }
+    pesan.innerHTML = '<div class="info">Menyiapkan Excel...</div>';
     try {
-      const c = await muatCetakan(djp ? k : 'templat'); await new Promise(q => setTimeout(q, 30));
-      const o = djp ? TulisExcel.djp(XLSX, c, k, S.rows[k], S.p) : TulisExcel.templat(XLSX, c, S.rows, S.p), nama = `${djp ? 'Converter-DJP-' + J[k].nama : 'Data-Bupot-PPh21'}_${S.p.tin || 'draf'}.xlsx`;
+      const c = await muatCetakan(djp ? k : lain ? 'lain' : 'tetap'); await new Promise(q => setTimeout(q, 30));
+      const nama = `${djp ? 'Converter-DJP-' + J[k].nama : lain ? 'Selain-Pegawai-Tetap' : 'Pegawai-Tetap'}_${S.p.tin || 'draf'}${!djp && !lain && S.p.tahun ? '_' + S.p.tahun : ''}.xlsx`; let o, beda = 0;
+      if (djp || lain) {
+        o = djp ? TulisExcel.djp(XLSX, c, k, S.rows[k], S.p) : TulisExcel.templat(XLSX, c, [{ kode:k, sheet:J[k].sheet, fields:J[k].fields, rows:S.rows[k] }], S.p);
+        S.rows[k].forEach((r, i) => { r._asal = { berkas:nama, sheet:o.letak[k].sheet, baris:o.letak[k].awal + i, kolom:o.letak[k].kolom }; });
+      } else {
+        // Di luar mode setahun, daftar yang ada digabung per NIK ke salinan data setahun
+        const salin = {}; TETAP.forEach(q => { salin[q] = S.tahunan ? S.rows[q] : S.rows[q].map(r => { const z = Object.assign({}, r); delete z._induk; delete z._turun; return z; }); });
+        const t = M.serap(S.tahunan || {}, salin, +S.p.masa); beda = S.rows.BPMP.filter(r => (r.WithholdingDate && r.WithholdingDate !== S.p.tanggal) || (r.TaxPeriodYear && r.TaxPeriodYear !== S.p.tahun)).length;
+        o = TulisExcel.templat(XLSX, c, Object.keys(t).map(q => ({ kode:q, sheet:M.TAHUNAN[q].sheet, fields:M.TAHUNAN[q].fields, rows:t[q] })), S.p);
+        Object.keys(t).forEach(q => t[q].forEach((r, i) => { r._asal = { berkas:nama, sheet:o.letak[q].sheet, baris:o.letak[q].awal + i, kolom:o.letak[q].kolom }; }));
+        TETAP.forEach(q => S.rows[q].forEach((r, i) => { r._asal = M.asalTurunan(q, salin[q][i], +S.p.masa); }));
+      }
       const url = unduhBlob(o.isi, nama, XLS); setTimeout(() => URL.revokeObjectURL(url), 6e4);
-      Object.keys(o.letak).forEach(j => S.rows[j].forEach((r, i) => { r._asal = { berkas:nama, sheet:o.letak[j].sheet, baris:o.letak[j].awal + i, kolom:o.letak[j].kolom }; }));
-      if (!djp || Object.keys(J).every(j => j === k || !S.rows[j].length)) S.ubah = false; dlgSimpan.close(); segar();
+      const tersimpan = djp ? [k] : lain ? ['BP21'] : TETAP; if (!(djp && S.tahunan) && Object.keys(J).every(j => tersimpan.includes(j) || !S.rows[j].length)) S.ubah = false;
+      dlgSimpan.close(); segar(); if (beda) $('ringkas').insertAdjacentHTML('afterbegin', `<div class="info w">Tanggal atau tahun khusus pada ${beda} data BPMP tidak ikut tersimpan, karena template setahun memakai tanggal di Data pemotong.</div>`);
     } catch (e) { console.error(e); pesan.innerHTML = '<div class="info e">Excel gagal dibuat. Muat ulang halaman ini di tab baru, lalu coba lagi. Data di tab ini jangan ditutup dulu.</div>'; }
   }
   $('simpan-kita').onclick = () => simpanExcel(false); $('simpan-djp').onclick = () => simpanExcel(true);
@@ -282,7 +336,8 @@
   }
   function xmlKeForm(d, i, f, org) {
     if (!org) { // XML dari luar: isi XML menggantikan data jenis yang sama
-      if (S.rows[d.jenis].length && !confirm(`Tab Buat XML sudah berisi ${S.rows[d.jenis].length} data ${J[d.jenis].nama}. Ganti dengan isi file XML ini?`)) return;
+      if ((S.rows[d.jenis].length || (S.tahunan && d.jenis !== 'BP21')) && !confirm(`Tab Buat XML sudah berisi ${S.tahunan && d.jenis !== 'BP21' ? 'data setahun' : `${S.rows[d.jenis].length} data ${J[d.jenis].nama}`}. Ganti dengan isi file XML ini?`)) return;
+      if (S.tahunan && d.jenis !== 'BP21') { S.tahunan = null; TETAP.forEach(k => { S.rows[k] = []; }); }
       S.rows[d.jenis] = d.rows.map(r => Object.assign({}, r)); Object.assign(S.p, { tin:d.tin, nitku:'', tahun:'', masa:'', tanggal:'' }); delete S.p.hilangTin;
       const sama = x => { const v = new Set(d.rows.map(r => r[x])); return v.size === 1 ? [...v][0] : ''; };
       const n = sama('IDPlaceOfBusinessActivity'); S.p.nitku = n && n !== d.tin + '000000' ? n : ''; S.p.tahun = sama('TaxPeriodYear') || ''; S.p.masa = sama('TaxPeriodMonth') || ''; S.p.tanggal = M.isoSah(sama('WithholdingDate') || '') ? sama('WithholdingDate') : ''; S.ubah = true;
@@ -309,7 +364,7 @@
     K.innerHTML = `${X.excel ? `<span class="cap ${n === d.rows.length ? 'ok' : 'w'}">${h(X.excelNama)}: ${n} dari ${d.rows.length} data cocok</span>` : as ? `<span class="cap ok">Sudah dikenali: ${h(as.berkas)}</span>` : ''}<label class="btn mini sekunder">${X.excel || as ? 'Ganti file Excel' : 'Pilih file Excel'}<input type="file" id="file-err-xl" accept=".xlsx,.xlsm" class="sembunyi"></label><span id="pesan-err-xl" role="status"></span>`;
     $('file-err-xl').onchange = async e => {
       const f = e.target.files[0]; if (!f) return;
-      try { const b = (await bacaBuku(f)).hasil[d.jenis]; if (!b) { $('pesan-err-xl').textContent = `Tidak ada data ${J[d.jenis].nama} di file itu.`; return; } X.excel = M.pasangExcel(d, b); X.excelNama = f.name; gambarSumberExcel(); if ($('teks-error').value.trim()) jelaskan(); }
+      try { const w = await bacaBuku(f), bl = +(d.rows[0] || {}).TaxPeriodMonth || [...new Set(d.rows.map(r => +r.TaxPeriodMonthEnd))], b = w.tahunan && d.jenis !== 'BP21' ? [].concat(bl).flatMap(m => m ? M.turunkan(w.tahunan, m).hasil[d.jenis] : []) : w.hasil[d.jenis]; if (!b) { $('pesan-err-xl').textContent = `Tidak ada data ${J[d.jenis].nama} di file itu.`; return; } X.excel = M.pasangExcel(d, b); X.excelNama = f.name; gambarSumberExcel(); if ($('teks-error').value.trim()) jelaskan(); }
       catch (g) { console.error(g); $('pesan-err-xl').textContent = 'File tidak dapat dibaca. Simpan ulang sebagai .xlsx.'; }
     };
   }
@@ -341,7 +396,7 @@
 
   /* ---------- Seret dan lepas ---------- */
   [['jatuh-excel', terimaExcel], ['jatuh-xml', terimaXml]].forEach(([id, fn]) => { const el = $(id); el.ondragover = e => { e.preventDefault(); el.classList.add('hover'); }; el.ondragleave = () => el.classList.remove('hover'); el.ondrop = e => { e.preventDefault(); el.classList.remove('hover'); fn(e.dataTransfer.files[0]); }; });
-  window.addEventListener('beforeunload', e => { if (S.ubah && Object.values(S.rows).some(r => r.length)) { e.preventDefault(); e.returnValue = ''; } });
+  window.addEventListener('beforeunload', e => { if (S.ubah && (S.tahunan || Object.values(S.rows).some(r => r.length))) { e.preventDefault(); e.returnValue = ''; } });
 
   gambarPemotong(); segar();
 })();

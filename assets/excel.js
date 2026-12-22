@@ -6,7 +6,7 @@
   else root.TulisExcel = factory(root.Mesin);
 })(typeof self !== 'undefined' ? self : this, function (M) {
   'use strict';
-  const J = M.JENIS, SHEET = { mulai:1, A1:3, A2:4, BPMP:5, BP21:6 }, AWAL = 6, AKHIR = 1005; // susunan template/Template-Bupot-PPh21.xlsx
+  const J = M.JENIS, AWAL = 6, AKHIR = 1005; // baris data di template/*.xlsx
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
   const nomorKolom = s => [...s].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0);
   const serial = iso => Math.round((Date.parse(iso + 'T00:00:00Z') - Date.UTC(1899, 11, 30)) / 864e5);
@@ -39,21 +39,24 @@
   }
   const isiSel = (xml, alamat, isi) => xml.replace(new RegExp(`<c r="${alamat}"(?: s="(\\d+)")?[^>]*?(?:/>|>.*?</c>)`), (a, g) => sel(alamat, g, isi));
 
-  /* Template kita: semua jenis dalam satu file. Isian yang kosong tetap kosong karena dihitung otomatis. */
-  function templat(XLSX, cetakan, semua, p) {
-    const z = buka(XLSX, cetakan.b64), jalur = k => `xl/worksheets/sheet${SHEET[k]}.xml`, letak = {};
-    let m = z.baca(jalur('mulai')); const angka = v => berangka(String(v || '')) ? +v : v;
+  const lepas = t => t.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+  /* Template kita. lembar = [{ kode, sheet, fields, rows }]. Isian kosong tetap kosong karena dihitung otomatis. */
+  function templat(XLSX, cetakan, lembar, p) {
+    const z = buka(XLSX, cetakan.b64), jalur = n => `xl/worksheets/sheet${cetakan.lembar.indexOf(n) + 1}.xml`, letak = {};
+    let m = z.baca(jalur('Mulai')); const angka = v => berangka(String(v || '')) ? +v : v;
     [['C5', p.hilangTin ? angka(p.tin) : p.tin], ['C6', p.nitku], ['C7', angka(p.tahun)], ['C8', angka(p.masa)], ['C9', M.isoSah(p.tanggal || '') ? serial(p.tanggal) : p.tanggal]].forEach(([a, v]) => { m = isiSel(m, a, v); });
-    z.tulis(jalur('mulai'), m);
-    Object.keys(J).forEach(k => {
-      const rows = semua[k] || []; if (!rows.length) return;
-      let x = z.baca(jalur(k)); const fs = J[k].fields, kol = fs.map((_, i) => M.hurufKolom(i + 2)), gaya = {}, akhir = AWAL + rows.length - 1;
-      x.replace(/<col [^>]*>/g, c => { const g = /style="(\d+)"/.exec(c), a = +/min="(\d+)"/.exec(c)[1], b = +/max="(\d+)"/.exec(c)[1]; if (g) for (let i = a; i <= b; i++) gaya[i] = g[1]; });
-      const pola = /<c r="A6"[^>]*s="(\d+)"[^>]*><f>(.*?)<\/f>/.exec(x);
-      const baris = rows.map((r, i) => { const b = AWAL + i; return `<row r="${b}">${sel('A' + b, pola[1], undefined, `<f>${geser(pola[2], AWAL, b)}</f>`)}${fs.map((f, n) => sel(kol[n] + b, gaya[n + 2], nilaiSel(f, teksPilihan(f, r[f.x]), r._hilang && r._hilang[f.x]))).join('')}</row>`; }).join('');
+    z.tulis(jalur('Mulai'), m);
+    lembar.forEach(({ kode, sheet, fields, rows }) => {
+      if (!rows.length) return;
+      let x = z.baca(jalur(sheet)); const gaya = {}, rumus = {}, kolom = {}, akhir = AWAL + rows.length - 1, satu = n => new RegExp(`<row r="${n}".*?</row>`).exec(x)[0];
+      x.replace(/<col [^>]*>/g, c => { const g = /style="(\d+)"/.exec(c), a = +/min="(\d+)"/.exec(c)[1], b = +/max="(\d+)"/.exec(c)[1]; if (g) for (let i = a; i <= b; i++) gaya[M.hurufKolom(i)] = g[1]; });
+      satu(AWAL).replace(/<c r="([A-Z]+)6"([^>]*)><f>(.*?)<\/f>/g, (a, k, at, f) => { rumus[k] = [(/ s="(\d+)"/.exec(at) || [])[1], f]; });
+      satu(AWAL - 1).replace(/<c r="([A-Z]+)5"[^>]*><is><t[^>]*>(.*?)<\/t>/g, (a, k, t) => { const f = fields.find(q => q.l === lepas(t)); if (f) kolom[f.x] = k; });
+      const urut = Object.keys(rumus).map(k => [k]).concat(fields.map(f => [kolom[f.x], f])).sort((a, b) => nomorKolom(a[0]) - nomorKolom(b[0]));
+      const baris = rows.map((r, i) => { const b = AWAL + i; return `<row r="${b}">${urut.map(([k, f]) => f ? sel(k + b, gaya[k], nilaiSel(f, teksPilihan(f, r[f.x]), r._hilang && r._hilang[f.x])) : sel(k + b, rumus[k][0], undefined, `<f>${geser(rumus[k][1], AWAL, b)}</f>`)).join('')}</row>`; }).join('');
       let taruh = false; x = x.replace(/<row r="(\d+)".*?<\/row>/g, (a, b) => { if (+b < AWAL || +b > akhir) return a; if (taruh) return ''; taruh = true; return baris; });
-      if (akhir > AKHIR) x = x.replace(/<conditionalFormatting sqref="[^"]*"/g, a => a.replace(String(AKHIR), akhir)).replace(/(<dimension ref="A1:[A-Z]+)\d+/, '$1' + akhir);
-      z.tulis(jalur(k), x); letak[k] = { sheet:J[k].sheet, awal:AWAL, kolom:fs.reduce((o, f, i) => { o[f.x] = kol[i]; return o; }, {}) };
+      if (akhir > AKHIR) x = x.replace(/<conditionalFormatting sqref="[^"]*"/g, a => a.split(String(AKHIR)).join(akhir)).replace(/(<dimension ref="A1:[A-Z]+)\d+/, '$1' + akhir);
+      z.tulis(jalur(sheet), x); letak[kode] = { sheet, awal:AWAL, kolom };
     });
     const w = z.baca('xl/workbook.xml'); z.tulis('xl/workbook.xml', /<calcPr/.test(w) ? w.replace(/<calcPr[^>]*\/>/, '<calcPr calcId="191029" fullCalcOnLoad="1"/>') : w.replace('</workbook>', '<calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>'));
     return { isi:z.simpan(), letak };

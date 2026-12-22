@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;700&family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
 <link href="https://api.fontshare.com/v2/css?f[]=satoshi@500,700,900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/gaya.css?v=1.4">
+<link rel="stylesheet" href="assets/gaya.css?v=1.5">
 </head>
 <body>
 <div class="pita"><div class="wrap"><b>Data tetap di perangkat Anda.</b> File, NIK, dan gaji tidak diunggah ke internet.</div></div>
@@ -40,14 +40,16 @@
     <div class="kotak-excel" id="jatuh-excel">
       <div>
         <h3>Punya banyak pegawai? Pakai Excel</h3>
-        <p>Unduh template, isi, lalu buka di sini. Bisa juga membuka converter Excel DJP yang sudah terisi, atau hasil export dari SPT Masa PPh 21.</p>
+        <p>Unduh template, isi, lalu buka di sini. Template pegawai tetap berlaku setahun: BPMP Januari sampai November dan A1/A2 dalam satu baris per pegawai. Bisa juga membuka converter Excel DJP yang sudah terisi, atau hasil export dari SPT Masa PPh 21.</p>
       </div>
       <div class="aksi">
-        <a class="btn sekunder" href="template/Template-Bupot-PPh21.xlsx" download>Unduh template Excel</a>
+        <span class="unduhan"><b>Unduh template</b><a class="btn sekunder" href="template/Template-Pegawai-Tetap.xlsx" download>Pegawai tetap dan PNS</a><a class="btn sekunder" href="template/Template-Selain-Pegawai-Tetap.xlsx" download>Selain pegawai tetap</a></span>
         <label class="btn">Buka file Excel<input type="file" id="file-excel" accept=".xlsx,.xlsm" class="sembunyi"></label>
       </div>
     </div>
     <div id="pesan-excel" role="status"></div>
+
+    <div class="masa" id="masa-setahun" hidden></div>
 
     <h3 class="bagian">Data pemotong</h3>
     <div class="form" id="form-pemotong"></div>
@@ -88,6 +90,14 @@
       <tr><td><b>A2 (BPA2)</b></td><td>PNS, TNI, Polri, pejabat negara</td><td>Desember, atau bulan terakhir bekerja</td><td>eBupot &gt; BPA2</td></tr>
       <tr><td><b>BP21</b></td><td>Tenaga ahli, pegawai tidak tetap, penerima pesangon, dan lainnya</td><td>Saat ada pembayaran</td><td>eBupot &gt; BP21</td></tr>
     </tbody></table></div>
+    <h3>Cara memakai template pegawai tetap setahun</h3>
+    <ol>
+      <li>Isi satu baris untuk satu pegawai. Setiap bulan, isi kolom bruto bulan itu saja.</li>
+      <li>Pegawai berhenti di tengah tahun? Isi <b>Bulan Berhenti</b>, misalnya 3 untuk Maret.</li>
+      <li>Buka filenya di sini, lalu pilih masa pajaknya. Untuk masa Maret, pegawai yang masih bekerja menjadi BPMP dan yang berhenti di Maret menjadi A1, sehingga ada dua file XML.</li>
+      <li>Untuk masa Desember, semua pegawai yang masih bekerja menjadi A1/A2. Gaji setahun dihitung dari bruto bulanan bila kolomnya dikosongkan.</li>
+    </ol>
+    <p>Seorang pegawai tidak mendapat BPMP dan A1 di masa yang sama. Di masa terakhirnya cukup A1/A2, dan Coretax menolak A1 bila BPMP masa itu sudah ada.</p>
     <h3>Langkah impor</h3>
     <ol>
       <li>Terbitkan seluruh BPMP lebih dulu bila Anda akan membuat A1 atau A2.</li>
@@ -148,7 +158,7 @@
     <p><b>Teks panduan dan penjelasan</b> berlisensi <a class="lis" href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.id" target="_blank" rel="license noopener"><span class="cc">CC BY-NC-ND 4.0</span> Atribusi-NonKomersial-TanpaTurunan</a>. Boleh dibagikan apa adanya dengan menyebut <b>taxyapper (@tax.in.talk)</b> dan alamat situs ini. Tidak boleh dijual, diubah, atau diterbitkan ulang sebagai karya sendiri.</p>
     <p><b>Kode program, tampilan, dan template Excel</b>: hak cipta dilindungi, tidak berlisensi terbuka. Menyalin atau menayangkan ulang situs ini, menjualnya, memakainya untuk melatih atau mengisi model AI, dan mengambil isinya secara otomatis tidak diperkenankan tanpa izin tertulis.</p>
     <p>Converter Excel dan format XML tetap milik Direktorat Jenderal Pajak. Pembaca Excel memakai <a href="assets/xlsx.LICENSE.txt" target="_blank" rel="noopener">SheetJS (Apache 2.0)</a>. Izin lain: <a href="mailto:taxyapper@gmail.com">taxyapper@gmail.com</a>.</p>
-    <p class="ver">Versi 1.4, 22 Desember 2026</p>
+    <p class="ver">Versi 1.5, 22 Desember 2026</p>
   </div>
 </footer>
 
@@ -167,8 +177,8 @@
 
 <noscript><p class="wrap">Halaman ini memerlukan JavaScript.</p></noscript>
 <script src="assets/xlsx.mini.min.js"></script>
-<script src="assets/mesin.js?v=1.4"></script>
-<script src="assets/excel.js?v=1.4"></script>
-<script src="assets/app.js?v=1.4"></script>
+<script src="assets/mesin.js?v=1.5"></script>
+<script src="assets/excel.js?v=1.5"></script>
+<script src="assets/app.js?v=1.5"></script>
 </body>
 </html>

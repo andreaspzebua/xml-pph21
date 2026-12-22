@@ -19,7 +19,8 @@ Jangan mengunggah Excel atau XML berisi data pegawai ke repositori.
 | `assets/app.js`, `assets/gaya.css` | Tampilan |
 | `assets/excel.js`, `assets/cetakan/` | Tombol Simpan ke Excel: menulis data ke template kita atau converter DJP |
 | `assets/xlsx.mini.min.js` | Pembaca Excel SheetJS 0.20.3 (lisensi Apache 2.0) |
-| `template/Template-Bupot-PPh21.xlsx` | Template Excel |
+| `template/Template-Pegawai-Tetap.xlsx` | Template setahun: BPMP dan A1/A2 dari satu baris per pegawai |
+| `template/Template-Selain-Pegawai-Tetap.xlsx` | Template BP21 |
 | `sumber/buat-template.py` | Membuat ulang template bila kolom berubah |
 | `sumber/buat-cetakan.py` | Memperbarui `assets/cetakan/`; jalankan setiap template berubah atau DJP menerbitkan converter baru |
 | `uji/uji.js` | Uji otomatis: `node uji/uji.js` |

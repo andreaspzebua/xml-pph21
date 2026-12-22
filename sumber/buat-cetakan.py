@@ -2,7 +2,7 @@
 
 Halaman tidak boleh mengambil file lewat jaringan (connect-src 'none'), jadi isinya dititipkan di file .js.
 Pakai (jalankan ulang setelah template berubah atau DJP menerbitkan converter baru):
-  python3 sumber/buat-cetakan.py assets/cetakan template/Template-Bupot-PPh21.xlsx BPA1.xlsx BPA2.xlsx BPMP.xlsx BP21.xlsx
+  python3 sumber/buat-cetakan.py assets/cetakan template BPA1.xlsx BPA2.xlsx BPMP.xlsx BP21.xlsx
 """
 import base64, io, json, re, sys, zipfile
 
@@ -51,4 +51,6 @@ for f in djp:
     jenis = ISI[jalur[0][0]]
     kolom = {x: huruf(nomor(kiri) + i) for i, (_, x) in enumerate(jalur)}
     tulis(jenis, bersihkan(isi, int(atas) + 1), {'tin': re.search(r' r="([A-Z]+\d+)"', satu)[1], 'awal': int(atas) + 1, 'kolom': kolom})
-tulis('templat', baca(templat), {})
+for nama, berkas in (('tetap', 'Template-Pegawai-Tetap'), ('lain', 'Template-Selain-Pegawai-Tetap')):
+    isi = baca(f'{templat}/{berkas}.xlsx')
+    tulis(nama, isi, {'lembar': re.findall(r'<sheet [^>]*?name="([^"]*)"', isi['xl/workbook.xml'].decode('utf-8'))})
