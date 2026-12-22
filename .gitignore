@@ -1,0 +1,4 @@
+# Jangan sampai data pegawai ikut terunggah
+*.xml
+*.xlsx
+!template/Template-Bupot-PPh21.xlsx

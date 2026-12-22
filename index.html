@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- connect-src 'none': browser memblokir halaman ini mengirim data ke server mana pun -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://api.fontshare.com; font-src https://fonts.gstatic.com https://cdn.fontshare.com; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Generator XML Bukti Potong PPh 21</title>
+<meta name="description" content="Buat XML bukti potong PPh 21 (BPA1, BPA2, BPMP, BP21) untuk Coretax dari isian manual atau Excel, periksa kesalahannya, dan baca arti error Coretax. Data diproses di perangkat Anda. Bukan aplikasi resmi DJP.">
+<meta name="theme-color" content="#0E5E5A">
+<link rel="icon" type="image/svg+xml" href="assets/ikon.svg">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;700&family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://api.fontshare.com/v2/css?f[]=satoshi@500,700,900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/gaya.css">
+</head>
+<body>
+<div class="pita"><div class="wrap"><b>Data tetap di perangkat Anda.</b> Tidak ada NIK atau gaji yang dikirim ke internet.</div></div>
+<header class="wrap kepala">
+  <h1>Generator XML Bukti Potong PPh 21 <span>by <a href="https://taxyapper.my.id" target="_blank" rel="noopener">taxyapper</a></span></h1>
+  <p class="sub">Isi data pegawai atau unggah Excel, perbaiki yang salah, lalu unduh XML yang siap diimpor ke Coretax.</p>
+</header>
+<main class="wrap">
+  <ul class="tab" role="tablist">
+    <li role="presentation"><button role="tab" id="t-buat" aria-controls="p-buat" aria-selected="true">Buat XML</button></li>
+    <li role="presentation"><button role="tab" id="t-cek" aria-controls="p-cek" aria-selected="false" tabindex="-1">Cek XML</button></li>
+    <li role="presentation"><button role="tab" id="t-error" aria-controls="p-error" aria-selected="false" tabindex="-1">Baca error Coretax</button></li>
+    <li role="presentation"><button role="tab" id="t-panduan" aria-controls="p-panduan" aria-selected="false" tabindex="-1">Panduan</button></li>
+  </ul>
+
+  <section class="panel" id="p-buat" role="tabpanel" aria-labelledby="t-buat">
+    <h2>Pilih jenis bukti potong</h2>
+    <div class="jenis" id="jenis"></div>
+
+    <div class="kotak-excel" id="jatuh-excel">
+      <div>
+        <h3>Punya banyak pegawai? Pakai Excel</h3>
+        <p>Unduh template, isi, lalu unggah kembali. Converter Excel dari DJP yang sudah terisi juga bisa langsung diunggah.</p>
+      </div>
+      <div class="aksi">
+        <a class="btn sekunder" href="template/Template-Bupot-PPh21.xlsx" download>Unduh template Excel</a>
+        <label class="btn">Unggah Excel<input type="file" id="file-excel" accept=".xlsx,.xlsm" class="sembunyi"></label>
+      </div>
+    </div>
+    <div id="pesan-excel" role="status"></div>
+
+    <h3 class="bagian">Data pemotong</h3>
+    <div class="form" id="form-pemotong"></div>
+
+    <div class="baris-judul"><h3 class="bagian" id="judul-daftar">Data pegawai</h3>
+      <div class="aksi"><button class="btn mini" id="tambah" type="button">Tambah pegawai</button><button class="btn mini sekunder" id="simpan-excel" type="button">Simpan ke Excel</button><button class="btn mini teks" id="kosongkan" type="button">Kosongkan</button></div></div>
+    <div id="ringkas" aria-live="polite"></div>
+    <div id="daftar"></div>
+    <div id="unduh"></div>
+  </section>
+
+  <section class="panel" id="p-cek" role="tabpanel" aria-labelledby="t-cek" hidden>
+    <h2>Cek XML yang sudah ada</h2>
+    <p class="sub">Untuk XML dari converter DJP, aplikasi penggajian, atau hasil suntingan sendiri. Setiap temuan disertai nomor baris seperti di Notepad++.</p>
+    <label class="jatuh" id="jatuh-xml"><b>Pilih atau seret file XML ke sini</b><span>BPA1, BPA2, BPMP, atau BP21</span><input type="file" id="file-xml" accept=".xml,text/xml" class="sembunyi"></label>
+    <div id="hasil-cek" aria-live="polite"></div>
+  </section>
+
+  <section class="panel" id="p-error" role="tabpanel" aria-labelledby="t-error" hidden>
+    <h2>Baca error Coretax</h2>
+    <p class="sub">Tempel pesan error dari Coretax. Bila XML-nya ikut dimuat, baris yang dimaksud langsung ditunjukkan beserta pegawainya.</p>
+    <label class="lab" for="teks-error">1. Pesan error</label>
+    <textarea id="teks-error" rows="3" spellcheck="false" placeholder="Contoh: There is an error in XML document (45, 12)."></textarea>
+    <div class="cepat" id="contoh-error"><span>Coba contoh:</span></div>
+    <p class="lab">2. File XML yang diunggah ke Coretax</p>
+    <div class="aksi" id="sumber-xml"></div>
+    <div class="navbawah"><button class="btn" id="baca-error" type="button">Jelaskan error ini</button></div>
+    <div id="hasil-error" aria-live="polite"></div>
+  </section>
+
+  <section class="panel prosa" id="p-panduan" role="tabpanel" aria-labelledby="t-panduan" hidden>
+    <h2>Panduan singkat</h2>
+    <h3>Jenis bukti potong mana yang dipakai?</h3>
+    <div class="gulir"><table class="tbl"><thead><tr><th>Jenis</th><th>Untuk siapa</th><th>Kapan dibuat</th><th>Menu impor di Coretax</th></tr></thead><tbody>
+      <tr><td><b>BPMP</b></td><td>Pegawai tetap dan pensiunan</td><td>Setiap bulan selain masa pajak terakhir</td><td>eBupot &gt; BPMP</td></tr>
+      <tr><td><b>A1 (BPA1)</b></td><td>Pegawai swasta dan pensiunan</td><td>Desember, atau bulan terakhir bekerja</td><td>eBupot &gt; BPA1</td></tr>
+      <tr><td><b>A2 (BPA2)</b></td><td>PNS, TNI, Polri, pejabat negara</td><td>Desember, atau bulan terakhir bekerja</td><td>eBupot &gt; BPA2</td></tr>
+      <tr><td><b>BP21</b></td><td>Tenaga ahli, pegawai tidak tetap, penerima pesangon, dan lainnya</td><td>Saat ada pembayaran</td><td>eBupot &gt; BP21</td></tr>
+    </tbody></table></div>
+    <h3>Langkah impor</h3>
+    <ol>
+      <li>Terbitkan seluruh BPMP lebih dulu bila Anda akan membuat A1 atau A2.</li>
+      <li>Unduh XML dari halaman ini setelah tidak ada lagi tanda <span class="cap e">Salah</span>.</li>
+      <li>Di Coretax, pindah ke akun perusahaan, buka menu eBupot sesuai jenisnya, lalu pilih <b>Impor Data</b>.</li>
+      <li>Buka <b>Monitoring XML</b> untuk melihat hasilnya. Bila gagal, salin pesannya ke tab Baca error Coretax.</li>
+      <li>Periksa satu atau dua bukti potong, baru klik <b>Terbitkan</b>.</li>
+    </ol>
+    <h3>Kesalahan A1 dan A2 yang paling sering</h3>
+    <ul>
+      <li><b>NIK berakhir 0.</b> Excel hanya menyimpan 15 digit angka. NIK 16 digit yang diketik sebagai angka kehilangan digit terakhirnya.</li>
+      <li><b>Setahun penuh, tetapi masa kerjanya bukan 1 sampai 12.</b> Pegawai yang masuk atau keluar di tengah tahun memakai Kurang dari setahun.</li>
+      <li><b>Jumlah bulan diisi 12.</b> Kolom ini hanya untuk status Disetahunkan. Selain itu 0.</li>
+      <li><b>PPh 21 yang telah dipotong diisi angka.</b> Petunjuk converter meminta 0, karena Coretax mengambilnya dari BPMP.</li>
+      <li><b>Tanggal pemotongan lebih awal dari masa pajak.</b> Untuk A1 setahun penuh, pakai tanggal di bulan Desember.</li>
+    </ul>
+    <h3>Setahun penuh, kurang dari setahun, atau disetahunkan?</h3>
+    <ul>
+      <li><b>Setahun penuh</b>: bekerja Januari sampai Desember.</li>
+      <li><b>Kurang dari setahun</b>: masuk, berhenti, atau pindah kerja di tengah tahun, dan tetap menjadi wajib pajak dalam negeri.</li>
+      <li><b>Disetahunkan</b>: kewajiban pajak subjektifnya mulai atau berakhir di tengah tahun, misalnya meninggal dunia atau meninggalkan Indonesia selamanya.</li>
+    </ul>
+    <h3>Batas pemeriksaan di halaman ini</h3>
+    <p>Halaman ini memeriksa format file dan aturan pengisian menurut skema serta petunjuk converter DJP. Halaman ini tidak dapat memastikan NIK terdaftar di Coretax, atau nomor bukti potong dan faktur benar-benar ada. Tarif yang dihitung otomatis mengikuti tabel di converter DJP. Hasil akhir tetap mengikuti Coretax.</p>
+  </section>
+</main>
+<footer class="wrap kaki"><p>Alat bantu edukasi pribadi oleh <b>taxyapper</b>. Bukan aplikasi resmi Direktorat Jenderal Pajak. Penjelasan resmi: Kring Pajak 1500200 atau KPP terdaftar.</p></footer>
+
+<dialog id="dialog" aria-labelledby="dlg-judul"><form method="dialog" id="dlg-form">
+  <header><h2 id="dlg-judul"></h2><button type="button" class="tutup" id="dlg-tutup" aria-label="Tutup">✕</button></header>
+  <div id="dlg-isi"></div>
+  <footer class="dlg-kaki"><button type="button" class="btn mini teks" id="dlg-hapus">Hapus pegawai</button><span class="kanan"></span><button type="button" class="btn mini sekunder" id="dlg-prev">Sebelumnya</button><button type="button" class="btn mini sekunder" id="dlg-next">Berikutnya</button><button type="button" class="btn mini" id="dlg-ok">Selesai</button></footer>
+</form></dialog>
+
+<noscript><p class="wrap">Halaman ini memerlukan JavaScript.</p></noscript>
+<script src="assets/xlsx.mini.min.js"></script>
+<script src="assets/mesin.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
