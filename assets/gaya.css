@@ -62,6 +62,7 @@ label:focus-within{outline:3px solid var(--koral);outline-offset:2px}
 .tbl td{border-bottom:1.5px solid var(--garis);padding:8px 9px;vertical-align:top}
 .tbl.data tbody tr{cursor:pointer}.tbl.data tbody tr:hover{background:#FFF6EC}
 .tbl .angka{text-align:right;font-family:var(--kode);white-space:nowrap}.tbl .kode{font-family:var(--kode);white-space:nowrap}
+.hitung{max-width:460px}input[readonly]{background:#EEF3F1}
 .tbl .ket{font-size:.88rem;color:var(--tinta-2);line-height:1.35;max-width:36ch}
 .tbl button.buka{background:none;border:0;padding:0;font-weight:700;text-align:left;text-decoration:underline;text-decoration-color:var(--koral);text-decoration-thickness:2px;text-underline-offset:3px}
 .kosong{border:2px dashed #9DB5B2;border-radius:12px;padding:24px;text-align:center;color:var(--tinta-2);margin-top:12px}.kosong p{margin-bottom:12px}
@@ -124,3 +125,4 @@ dialog header{display:flex;justify-content:space-between;align-items:center;gap:
 @media(max-width:860px){.jenis{grid-template-columns:repeat(2,1fr)}.kotak-excel{flex-direction:column;align-items:flex-start}}
 @media(max-width:600px){.bulan{grid-template-columns:repeat(3,1fr)}.panel{padding:16px 13px;box-shadow:4px 4px 0 var(--tinta)}.tab button{padding:9px 11px;font-size:.94rem}.tbl.data thead{display:none}.tbl.data,.tbl.data tbody{display:block}.tbl.data tr{display:grid;grid-template-columns:1fr auto;border-bottom:1.5px solid var(--garis);padding:9px 0;gap:2px 10px}.tbl.data td{border:0;padding:0}.tbl.data td:first-child{display:none}.tbl.data .ket,.tbl.data .aksi-baris{grid-column:1/-1}.tbl.data .aksi-baris{margin-top:5px}.kontak{gap:18px}.kontak-tombol{grid-template-columns:1fr}.sekaligus select,.sekaligus input{width:100%}.status .kanan{margin-left:0}#dlg-isi{padding-inline:14px}.dlg-kaki{padding-inline:12px}.dlg-kaki .btn{padding-inline:9px;font-size:.88rem}}
 @media(prefers-reduced-motion:no-preference){.btn,.jenis button{transition:background .12s}}
+@media(max-width:600px){.tbl.data .pph::before{content:"PPh ";font-family:var(--display)}}

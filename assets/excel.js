@@ -6,12 +6,12 @@
   else root.TulisExcel = factory(root.Mesin);
 })(typeof self !== 'undefined' ? self : this, function (M) {
   'use strict';
-  const J = M.JENIS, AWAL = 6, AKHIR = 1005; // baris data di template/*.xlsx
+  const J = M.JENIS, AWAL = 6, JANGKAU = 2005; // baris data pertama, dan batas baris yang dijumlahkan rumus BPA1/BPA2 (lihat buat-template.py)
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
   const nomorKolom = s => [...s].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0);
   const serial = iso => Math.round((Date.parse(iso + 'T00:00:00Z') - Date.UTC(1899, 11, 30)) / 864e5);
   const berangka = v => /^-?\d+(\.\d+)?$/.test(v);
-  const geser = (rumus, dari, ke) => rumus.replace(/(^|[^A-Za-z$\d])([A-Z]{1,2})(\d+)(?!\d)/g, (a, p, k, b) => +b === dari ? p + k + ke : a);
+  const geser = (rumus, dari, ke) => rumus.replace(/(^|[^A-Za-z$\d])(\$?[A-Z]{1,2})(\d+)(?!\d)/g, (a, p, k, b) => +b === dari ? p + k + ke : a);
 
   const sel = (alamat, gaya, isi, rumus) => {
     const s = `<c r="${alamat}"${gaya ? ` s="${gaya}"` : ''}`;
@@ -40,27 +40,33 @@
   const isiSel = (xml, alamat, isi) => xml.replace(new RegExp(`<c r="${alamat}"(?: s="(\\d+)")?[^>]*?(?:/>|>.*?</c>)`), (a, g) => sel(alamat, g, isi));
 
   const lepas = t => t.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
-  /* Template kita. lembar = [{ kode, sheet, fields, rows }]. Isian kosong tetap kosong karena dihitung otomatis. */
+  /* Template kita. lembar = [{ kode, sheet, kolom, rows }]. Isian kosong tetap kosong, atau tetap berisi rumus templatenya. */
   function templat(XLSX, cetakan, lembar, p) {
     const z = buka(XLSX, cetakan.b64), jalur = n => `xl/worksheets/sheet${cetakan.lembar.indexOf(n) + 1}.xml`, letak = {};
     let m = z.baca(jalur('Mulai')); const angka = v => berangka(String(v || '')) ? +v : v;
     [['C5', p.hilangTin ? angka(p.tin) : p.tin], ['C6', p.nitku], ['C7', angka(p.tahun)], ['C8', angka(p.masa)], ['C9', M.isoSah(p.tanggal || '') ? serial(p.tanggal) : p.tanggal]].forEach(([a, v]) => { m = isiSel(m, a, v); });
     z.tulis(jalur('Mulai'), m);
-    lembar.forEach(({ kode, sheet, fields, rows }) => {
+    lembar.forEach(({ kode, sheet, kolom:fields, rows }) => {
       if (!rows.length) return;
       let x = z.baca(jalur(sheet)); const gaya = {}, rumus = {}, kolom = {}, akhir = AWAL + rows.length - 1, satu = n => new RegExp(`<row r="${n}".*?</row>`).exec(x)[0];
       x.replace(/<col [^>]*>/g, c => { const g = /style="(\d+)"/.exec(c), a = +/min="(\d+)"/.exec(c)[1], b = +/max="(\d+)"/.exec(c)[1]; if (g) for (let i = a; i <= b; i++) gaya[M.hurufKolom(i)] = g[1]; });
       satu(AWAL).replace(/<c r="([A-Z]+)6"([^>]*)><f>(.*?)<\/f>/g, (a, k, at, f) => { rumus[k] = [(/ s="(\d+)"/.exec(at) || [])[1], f]; });
       satu(AWAL - 1).replace(/<c r="([A-Z]+)5"[^>]*><is><t[^>]*>(.*?)<\/t>/g, (a, k, t) => { const f = fields.find(q => q.l === lepas(t)); if (f) kolom[f.x] = k; });
-      const urut = Object.keys(rumus).map(k => [k]).concat(fields.map(f => [kolom[f.x], f])).sort((a, b) => nomorKolom(a[0]) - nomorKolom(b[0]));
-      const baris = rows.map((r, i) => { const b = AWAL + i; return `<row r="${b}">${urut.map(([k, f]) => f ? sel(k + b, gaya[k], nilaiSel(f, teksPilihan(f, r[f.x]), r._hilang && r._hilang[f.x])) : sel(k + b, rumus[k][0], undefined, `<f>${geser(rumus[k][1], AWAL, b)}</f>`)).join('')}</row>`; }).join('');
+      const batas = +(/<conditionalFormatting sqref="A\d+:A(\d+)"/.exec(x) || [0, akhir])[1];
+      const isian = fields.filter(f => !f.hitung && kolom[f.x]), terisi = new Set(isian.map(f => kolom[f.x])), urut = Object.keys(rumus).filter(k => !terisi.has(k)).map(k => [k]).concat(isian.map(f => [kolom[f.x], f])).sort((a, b) => nomorKolom(a[0]) - nomorKolom(b[0]));
+      const baris = rows.map((r, i) => { const b = AWAL + i; return `<row r="${b}">${urut.map(([k, f]) => f && !(rumus[k] && M.kosong(r[f.x])) ? sel(k + b, gaya[k], nilaiSel(f, teksPilihan(f, r[f.x]), r._hilang && r._hilang[f.x])) : sel(k + b, rumus[k][0], undefined, `<f>${geser(rumus[k][1], AWAL, b)}</f>`)).join('')}</row>`; }).join('');
       let taruh = false; x = x.replace(/<row r="(\d+)".*?<\/row>/g, (a, b) => { if (+b < AWAL || +b > akhir) return a; if (taruh) return ''; taruh = true; return baris; });
-      if (akhir > AKHIR) x = x.replace(/<conditionalFormatting sqref="[^"]*"/g, a => a.split(String(AKHIR)).join(akhir)).replace(/(<dimension ref="A1:[A-Z]+)\d+/, '$1' + akhir);
+      if (akhir > batas) x = x.replace(/<conditionalFormatting sqref="[^"]*"/g, a => a.split(String(batas)).join(akhir)).replace(/(<dimension ref="A1:[A-Z]+)\d+/, '$1' + akhir);
       z.tulis(jalur(sheet), x); letak[kode] = { sheet, awal:AWAL, kolom };
     });
+    const terjauh = AWAL + Math.max(0, ...lembar.map(l => l.rows.length)) - 1;
+    if (terjauh > JANGKAU) cetakan.lembar.forEach(n => { const x = z.baca(jalur(n)); if (x.includes('$' + JANGKAU)) z.tulis(jalur(n), x.split('$' + JANGKAU).join('$' + terjauh)); });
     const w = z.baca('xl/workbook.xml'); z.tulis('xl/workbook.xml', /<calcPr/.test(w) ? w.replace(/<calcPr[^>]*\/>/, '<calcPr calcId="191029" fullCalcOnLoad="1"/>') : w.replace('</workbook>', '<calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>'));
     return { isi:z.simpan(), letak };
   }
+
+  /* Data setahun satu jenis (A1 atau A2) menjadi daftar lembar: dua belas tab bulan dan tab BPA */
+  const lembarSetahun = (k, t) => { const T = M.TAHUNAN[k]; return M.TAB_BULAN.map((sheet, i) => ({ kode:'b' + (i + 1), sheet, kolom:T.bulan.kolom, rows:t.bulan[i + 1] })).concat({ kode:'akhir', sheet:T.nama, kolom:T.akhir.kolom, rows:t.akhir }); };
 
   /* Converter DJP: satu file per jenis, berisi nilai akhir persis seperti yang masuk ke XML. */
   function djp(XLSX, cetakan, jenis, rows, p) {
@@ -90,5 +96,5 @@
     z.tulis('xl/tables/table1.xml', z.baca('xl/tables/table1.xml').replace(/( ref="[A-Z]+\d+:[A-Z]+)\d+/g, '$1' + akhir));
     return { isi:z.simpan(), letak:{ [jenis]:{ sheet:'DATA', awal:a0, kolom:cetakan.kolom } } };
   }
-  return { templat, djp };
+  return { templat, lembarSetahun, djp };
 });
