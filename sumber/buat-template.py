@@ -24,6 +24,7 @@ JANGKAU = 2005  # batas baris yang dijumlahkan rumus BPA1/BPA2; excel.js ikut me
 
 LEBAR = {'nama': 26, 'nik': 21, 'nitku': 27, 'uang': 18, 'tarif': 13, 'bulan': 14, 'tahun': 14, 'bulat': 19, 'tanggal': 18, 'teks': 20, 'pilih': 17}
 FORMAT = {'nik': '@', 'nitku': '@', 'teks': '@', 'nama': '@', 'uang': '#,##0', 'tarif': '0.##', 'tanggal': 'dd/mm/yyyy', 'bulan': '0', 'tahun': '0', 'bulat': '0'}
+SITUS = 'https://xmlpph21.taxyapper.my.id/'
 RUMUS = 'DDEFE3'  # warna kolom yang sudah berisi rumus tetapi boleh ditimpa
 
 def sifat(f):
@@ -58,6 +59,9 @@ class Buku:
         for k, w in zip('ABCDEFGH', (3, 30, 30, 18, 18, 22, 22, 22)): m.column_dimensions[k].width = w
         m['B1'] = s.judul; m['B1'].font = huruf(bold=True, size=20, color=TINTA); m.row_dimensions[1].height = 34
         m['B2'] = sub; m['B2'].font = huruf(color='4A6866')
+        c = m['B3']; c.value = 'Buat XML-nya di sini:'; c.font = huruf(bold=True, size=13, color=TINTA); c.fill = isi(STABILO); c.alignment = kiri; m.row_dimensions[3].height = 28
+        c = m['C3']; c.value = SITUS; c.hyperlink = SITUS; c.font = huruf(bold=True, size=14, color='14609C', underline='single'); c.alignment = Alignment(vertical='center')
+        for q in range(3, 6): m.cell(3, q).fill = isi(STABILO)
         s.bab(4, '1. Isi data pemotong (berlaku untuk semua sheet)')
         for i, (a, f, h) in enumerate([('NPWP Pemotong', '@', 'Wajib. 16 digit, sama dengan NPWP yang dipakai login di Coretax.'), ('ID TKU Pemotong', '@', 'Boleh kosong bila kantor pusat (otomatis NPWP + 000000). Cabang: 22 digit.'), ('Tahun Pajak', '0', 'Contoh 2026.'), ('Masa Pajak (bulan)', '0', masa), ('Tanggal Pemotongan', 'dd/mm/yyyy', tanggal)]):
             r = 5 + i; m.row_dimensions[r].height = 24
@@ -86,6 +90,7 @@ class Buku:
         ws = s.wb.create_sheet(nama_sheet); g0 = mula = 3 if depan else 2; n = len(kolom); huruf_kolom = {f['x']: L(mula + i) for i, f in enumerate(kolom)}
         ws.freeze_panes = f'{L(mula + 2)}{AWAL}'; ws.sheet_properties.tabColor = tab
         ws['A1'] = judul; ws['A1'].font = huruf(bold=True, size=16, color=TINTA); ws['A2'] = ket if contoh is not None or 'Keterangan' in ket else ket + ' Penjelasan setiap kolom ada di sheet Keterangan.'; ws['A2'].font = huruf(color='4A6866')
+        c = ws['A3']; c.value = SITUS.split('/')[2]; c.hyperlink = SITUS; c.font = huruf(bold=True, color='14609C', underline='single'); c.alignment = Alignment(vertical='center')
         for r, t in ((1, 26), (3, 20), (4, 78), (5, 48)): ws.row_dimensions[r].height = t
         for c, t, w, k in [(1, 'Cek', 27, None)] + ([(2, 'Dibuat', 21, depan)] if depan else []):
             x = ws.cell(BARIS_KEPALA, c, t); x.font = huruf(bold=True, color='FFFFFF'); x.fill = isi(TINTA); x.alignment = tengah; ws.column_dimensions[L(c)].width = w
@@ -154,7 +159,7 @@ class Buku:
         s.kamus.freeze_panes = 'A2'; s.wb.move_sheet('Kamus', len(s.wb.sheetnames)); s.wb.save(f'{sys.argv[2]}/{s.berkas}.xlsx')
 
 
-SUB = 'Isi file ini, buka di halaman Generator XML PPh 21, lalu unduh XML-nya. Datanya tidak diunggah ke internet. Bukan aplikasi resmi DJP.'
+SUB = 'Isi file ini, simpan, lalu impor di alamat di bawah untuk mengunduh XML-nya. Datanya tidak diunggah ke internet. Bukan aplikasi resmi DJP.'
 TIPS = ['Kolom NIK, NPWP, ID TKU, dan NIP sudah berformat Teks. Saat menyalin dari file lain, pakai Tempel Khusus > Nilai (Paste Values) agar formatnya tidak berubah.',
         'NIK yang tersimpan sebagai angka akan rusak: digit ke-16 berubah menjadi 0. Generator akan memperingatkan bila ini terjadi.',
         'Isi angka tanpa Rp. Tarif ditulis tanpa tanda persen: 5 berarti 5%, 0,25 berarti 0,25%.',

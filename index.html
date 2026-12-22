@@ -15,13 +15,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;700&family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
 <link href="https://api.fontshare.com/v2/css?f[]=satoshi@500,700,900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/gaya.css?v=1.7">
+<link rel="stylesheet" href="assets/gaya.css?v=1.8">
 </head>
 <body>
 <div class="pita"><div class="wrap"><b>Data tetap di perangkat Anda.</b> File, NIK, dan gaji tidak diunggah ke internet.</div></div>
 <header class="wrap kepala">
   <h1>Generator XML Bukti Potong PPh 21 <span>by <a href="https://taxyapper.my.id" target="_blank" rel="noopener">taxyapper</a></span></h1>
-  <p class="sub">Isi data pegawai atau buka file Excel, perbaiki yang salah, lalu unduh XML yang siap diimpor ke Coretax.</p>
+  <p class="sub">Isi data pegawai atau impor file Excel, perbaiki yang salah, lalu unduh XML yang siap diimpor ke Coretax.</p>
 </header>
 <main class="wrap">
   <ul class="tab" role="tablist">
@@ -40,9 +40,9 @@
     <div class="kotak-excel" id="jatuh-excel">
       <div>
         <h3>Punya banyak pegawai? Pakai Excel</h3>
-        <p>Unduh salah satu template, isi, lalu buka di sini. Kedua versi bisa dibaca, begitu juga hasil export SPT Masa PPh 21 dari Coretax.</p>
+        <p>Unduh salah satu template, isi, lalu impor di sini. Kedua versi bisa dibaca, begitu juga hasil export SPT Masa PPh 21 dari Coretax.</p>
       </div>
-      <div class="aksi"><label class="btn">Buka file Excel<input type="file" id="file-excel" accept=".xlsx,.xlsm" class="sembunyi"></label></div>
+      <div class="aksi impor"><label class="btn">Impor file Excel<input type="file" id="file-excel" accept=".xlsx,.xlsm" class="sembunyi" aria-describedby="ket-impor"></label><small id="ket-impor">Excel versi taxyapper atau versi pajak.go.id</small></div>
       <div class="versi">
         <section>
           <h4>Unduh template versi taxyapper</h4>
@@ -106,7 +106,7 @@
       <li>Untuk bulan berikutnya, salin data pegawai dari tab sebelumnya, kecuali kolom Penghasilan Bruto, Tarif, dan PPh karena sudah berumus. Di halaman ini juga ada tombol Salin pegawai saat Anda membuka bulan yang masih kosong.</li>
       <li>Pegawai berhenti di bulan Maret? Isi penghasilannya di BPMP_Mar, lalu tulis NIK-nya di tab <b>BPA1</b> (atau BPA2) dengan Bulan Terakhir 3.</li>
       <li>Di akhir tahun, salin semua NIK dari tab Desember ke tab BPA1/BPA2. Penghasilan setahun dan PPh Januari sampai November terjumlah menurut NIK, lalu terlihat PPh masa terakhirnya.</li>
-      <li>Buka filenya di sini dan pilih masa pajaknya. Untuk masa Maret, yang masih bekerja menjadi BPMP dan yang berhenti menjadi A1, jadi ada dua file XML.</li>
+      <li>Impor filenya di sini dan pilih masa pajaknya. Untuk masa Maret, yang masih bekerja menjadi BPMP dan yang berhenti menjadi A1, jadi ada dua file XML.</li>
     </ol>
     <p>Baru memakai template di tengah tahun? Kolom hijau di tab BPA1/BPA2 boleh ditimpa dengan jumlah setahun dan jumlah PPh BPMP dari catatan Anda.</p>
     <p>Seorang pegawai tidak mendapat BPMP dan A1 di masa yang sama. Di masa terakhirnya cukup A1/A2, dan Coretax menolak A1 bila BPMP masa itu sudah ada.</p>
@@ -169,7 +169,7 @@
     <p><b>Teks panduan dan penjelasan</b> berlisensi <a class="lis" href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.id" target="_blank" rel="license noopener"><span class="cc">CC BY-NC-ND 4.0</span> Atribusi-NonKomersial-TanpaTurunan</a>. Boleh dibagikan apa adanya dengan menyebut <b>taxyapper (@tax.in.talk)</b> dan alamat situs ini. Tidak boleh dijual, diubah, atau diterbitkan ulang sebagai karya sendiri.</p>
     <p><b>Kode program, tampilan, dan template Excel</b>: hak cipta dilindungi, tidak berlisensi terbuka. Menyalin atau menayangkan ulang situs ini, menjualnya, memakainya untuk melatih atau mengisi model AI, dan mengambil isinya secara otomatis tidak diperkenankan tanpa izin tertulis.</p>
     <p>Converter Excel dan format XML tetap milik Direktorat Jenderal Pajak. Pembaca Excel memakai <a href="assets/xlsx.LICENSE.txt" target="_blank" rel="noopener">SheetJS (Apache 2.0)</a>. Izin lain: <a href="mailto:taxyapper@gmail.com">taxyapper@gmail.com</a>.</p>
-    <p class="ver">Versi 1.7, 22 Desember 2026</p>
+    <p class="ver">Versi 1.8, 22 Desember 2026</p>
   </div>
 </footer>
 
@@ -189,8 +189,8 @@
 
 <noscript><p class="wrap">Halaman ini memerlukan JavaScript.</p></noscript>
 <script src="assets/xlsx.mini.min.js"></script>
-<script src="assets/mesin.js?v=1.7"></script>
-<script src="assets/excel.js?v=1.7"></script>
-<script src="assets/app.js?v=1.7"></script>
+<script src="assets/mesin.js?v=1.8"></script>
+<script src="assets/excel.js?v=1.8"></script>
+<script src="assets/app.js?v=1.8"></script>
 </body>
 </html>

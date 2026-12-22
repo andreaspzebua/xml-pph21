@@ -6,7 +6,7 @@
   const h = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
   const angka = n => Number(n).toLocaleString('id-ID', { maximumFractionDigits:2 });
   const CAP = { e:'Salah', w:'Perlu dicek', i:'Catatan' };
-  const PER = 50, VERSI = '1.7';
+  const PER = 50, VERSI = '1.8';
 
   const S = { jenis:'A1', p:{ tin:'', nitku:'', tahun:'', masa:'', tanggal:'' }, rows:{ A1:[], A2:[], BPMP:[], BP21:[] }, tahunan:null, masa:0, turun:null, hal:0, saring:false, cek:null, buka:-1, berkas:[], ubah:false, xmlAkhir:null, riwayat:[], xmlError:null, xmlCek:null };
   const rows = () => S.rows[S.jenis];
@@ -113,7 +113,7 @@
   function gambarDaftar() {
     const c = S.cek, R = rows(), n = R.length; $('judul-daftar').textContent = S.jenis === 'BP21' ? 'Data penerima penghasilan' : 'Data pegawai';
     $('tambah').textContent = 'Tambah ' + orang(); $('simpan-excel').hidden = $('kosongkan').hidden = !n;
-    if (!n) { $('ringkas').innerHTML = ''; $('unduh').innerHTML = ''; $('daftar').innerHTML = `<div class="kosong"><p>Belum ada data untuk ${h(J[S.jenis].judul)}${setahun() ? ' di masa ' + M.BULAN[S.masa - 1] : ''}. Tambah satu per satu, atau buka file Excel di atas.</p></div>`; return; }
+    if (!n) { $('ringkas').innerHTML = ''; $('unduh').innerHTML = ''; $('daftar').innerHTML = `<div class="kosong"><p>Belum ada data untuk ${h(J[S.jenis].judul)}${setahun() ? ' di masa ' + M.BULAN[S.masa - 1] : ''}. Tambah satu per satu, atau impor file Excel di atas.</p></div>`; return; }
     const aman = c.hasil.reduce((t, a) => t + a.filter(q => q.aman && q.fix).length, 0);
     $('ringkas').innerHTML = `<div class="status"><span class="cap ok">${n - c.barisSalah} dari ${n} siap</span>${c.barisSalah ? `<span class="cap e">${c.barisSalah} ${orang()} ada yang salah</span>` : ''}${c.cek ? `<span class="cap w">${c.cek} perlu dicek</span>` : ''}${c.salah + c.cek ? `<label class="saring"><input type="checkbox" id="saring"${S.saring ? ' checked' : ''}> Tampilkan yang bermasalah saja</label>` : ''}${aman ? `<span class="kanan"><button type="button" class="btn mini sekunder" id="betul-semua">Perbaiki otomatis ${aman} hal</button></span>` : ''}</div>`;
     gambarSekaligus();
