@@ -135,8 +135,9 @@
     const hit = 'Perhitungan PPh setahun';
     const akhir = { kolom:[
       ...dari(g, '_nama', { rumus:1 }), ...dari(g, 'CounterpartTin'), ...dari(g, 'CounterpartNipNrp'), ...dari(g, 'TaxExemptOpt', { rumus:1, r:0, auto:1, h:'Otomatis dari bulan pertama pegawai ini muncul di tab bulanan, karena PTKP memakai keadaan awal tahun.' }), ...dari(g, 'CounterpartPosition', { rumus:1, r:0, auto:1, h:'Otomatis dari bulan terakhir pegawai ini muncul di tab bulanan.' }), ...dari(g, 'CounterpartRank'),
+      ...dari(g, 'TaxPeriodMonthStart', { rumus:1, r:0, auto:1, h:'Otomatis dari bulan pertama pegawai ini muncul di tab bulanan.' }),
       ...dari(g, 'TaxPeriodMonthEnd', { l:'Bulan Terakhir', r:0, auto:1, h:'Kosong = Desember. Isi bila pegawai berhenti, pensiun, atau pindah: 3 berarti terakhir digaji bulan Maret. Di bulan itu pegawai ini mendapat ' + nm + ', bukan BPMP.' }),
-      ...dari(g, 'TaxPeriodMonthStart', { rumus:1, r:0, auto:1, h:'Otomatis dari bulan pertama pegawai ini muncul di tab bulanan.' }), ...dari(g, 'StatusOfWithholding'), ...dari(g, 'NumberOfMonths'),
+      ...dari(g, 'StatusOfWithholding'), ...dari(g, 'NumberOfMonths'),
       ...komponen.flatMap(x => dari(g, x)).map((f, i) => Object.assign(f, { rumus:1, r:0, auto:1, g:'Penghasilan bruto setahun', h:tarik }, i ? {} : { l:pns ? 'Gaji Pokok / Pensiun setahun' : 'Gaji / Pensiun setahun' })),
       ...dari(g, 'GrossUpOpt', { g:'Penghasilan bruto setahun' }), H('_bruto', 'Jumlah Bruto', 'Penghasilan bruto setahun', 'Jumlah seluruh komponen penghasilan.'),
       H('_biaya', 'Biaya Jabatan / Pensiun', 'Pengurang setahun', '5% dari bruto. Biaya jabatan paling banyak Rp500.000 sebulan, biaya pensiun Rp200.000 sebulan.'), ...kurang.flatMap(x => dari(g, x)).map(f => Object.assign(f, { rumus:1, auto:1, g:'Pengurang setahun', h:tarik })),

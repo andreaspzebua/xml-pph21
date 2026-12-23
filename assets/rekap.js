@@ -50,7 +50,7 @@
 
   function satuOrang(a, bulan, info) {
     const o = { nik:a[0].nik, nama:'', jabatan:'', sel:{}, catatan:[] }, add = (lv, t) => o.catatan.push({ lv, t }), ptkp = new Set();
-    a.forEach(z => { if (z.r._nama) o.nama = z.r._nama; if (!z.ebupot) { if (z.r.Position) o.jabatan = z.r.Position; if (z.r.StatusTaxExemption) ptkp.add(z.r.StatusTaxExemption); } });
+    a.forEach(z => { if (z.r._nama) o.nama = z.r._nama; if (!z.ebupot) { if (z.r.Position) o.jabatan = z.r.Position; } });
     bulan.forEach(m => {
       const isi = a.filter(z => z.m === m); if (!isi.length) return;
       // Nomor bukti potong yang sama cukup dihitung sekali; pembetulan mengalahkan aslinya
@@ -60,7 +60,7 @@
       });
       const pakai = E.length ? E : D, total = L => jml(L.reduce((t, z) => t + z.bruto, 0));
       const pph = pakai.map(z => z.pph !== null ? z.pph : M.pphBulan(M.lengkapi('BPMP', z.r, {}), ''));
-      const s = o.sel[m] = { n:pakai.length, bruto:total(pakai), pph:pph.some(x => x === null) ? null : pph.reduce((t, x) => t + x, 0), terbit:!!E.length, isi:pakai, ptkp:(D[0] || { r:{} }).r.StatusTaxExemption || '' };
+      const s = o.sel[m] = { n:pakai.length, bruto:total(pakai), pph:pph.some(x => x === null) ? null : pph.reduce((t, x) => t + x, 0), terbit:!!E.length, isi:pakai, ptkp:(D[0] || { r:{} }).r.StatusTaxExemption || '' }; if (s.ptkp) ptkp.add(s.ptkp);
       if (E.length && D.length && Math.abs(total(D) - s.bruto) >= 1) add('w', `${M.BULAN[m - 1]}: bruto di Coretax ${rp(s.bruto)}, di converter DJP ${rp(total(D))}.`);
     });
     const ada = Object.keys(o.sel).map(Number), awal = ada[0], akhir = ada[ada.length - 1], kosong = bulan.filter(m => !o.sel[m]);
@@ -78,21 +78,30 @@
     o.tingkat = o.catatan.some(c => c.lv === 'e') ? 0 : o.catatan.length ? 1 : 2; return o;
   }
 
+  /* Hanya PPh yang benar-benar terbit, satu bukti potong sebulan, dan tanpa fasilitas yang bisa dicocokkan dengan TER */
+  const bisaDicek = s => { const z = s.isi[0]; return s.terbit && s.n === 1 && z.pph !== null && z.bruto > 0 && tanpaFasilitas(z.r) && z.r.TaxObjectCode !== '21-100-32'; };
+  /* Uji satu status PTKP terhadap PPh semua bulan */
+  function cocokkan(o, ptkp) {
+    const h = { cocok:[], beda:[] }, g = M.golTer(ptkp); if (g) Object.keys(o.sel).map(Number).forEach(m => { const s = o.sel[m]; if (bisaDicek(s)) h[golPph(s.bruto, s.pph).includes(g) ? 'cocok' : 'beda'].push(m); }); return h;
+  }
+
   /* PPh hanya menunjukkan kelompok TER. Beberapa status PTKP memakai kelompok yang sama, jadi hasilnya daftar kemungkinan. */
   function tebakTer(o, ada, ptkp, add) {
     const cocok = {}, beda = []; let sisa = GOL.slice();
     ada.forEach(m => {
-      const s = o.sel[m], z = s.isi[0]; if (!s.terbit || s.n > 1 || z.pph === null || !z.bruto || !tanpaFasilitas(z.r) || z.r.TaxObjectCode === '21-100-32') return;
+      const s = o.sel[m], z = s.isi[0]; if (!bisaDicek(s)) return;
       const g = golPph(z.bruto, z.pph); if (!g.length) { beda.push(m); return; } cocok[m] = g; sisa = sisa.filter(x => g.includes(x));
     });
     const bl = Object.keys(cocok).map(Number); o.dasar = bl.length; o.campur = bl.length > 0 && !sisa.length; o.gol = bl.length && sisa.length < 3 ? sisa : [];
+    // PTKP memakai keadaan Januari atau awal kerja, jadi bila kelompoknya berubah yang dipakai adalah bulan-bulan pertamanya
+    if (o.campur) { let awal = GOL.slice(); for (const m of bl) { const g = awal.filter(x => cocok[m].includes(x)); if (!g.length) break; awal = g; } if (awal.length < 3) o.gol = awal; }
     beda.slice(0, 3).forEach(m => { const s = o.sel[m]; add('w', `${M.BULAN[m - 1]}: PPh ${rp(s.pph)} dari bruto ${rp(s.bruto)} tidak cocok dengan TER mana pun. Seharusnya ${GOL.map(g => `TER ${g} ${rp(pphTer(g, s.bruto).pph)}`).join(', ')}.`); });
     if (beda.length > 3) add('w', `PPh yang tidak cocok dengan TER juga ada di ${rentang(beda.slice(3))}.`);
     if (o.campur) { const k = {}; bl.forEach(m => { if (cocok[m].length < 3) { const n = cocok[m].join('/'); (k[n] = k[n] || []).push(m); } }); add('w', `Kelompok TER-nya berubah: ${Object.keys(k).map(n => `TER ${n} di ${rentang(k[n])}`).join(', ')}. PTKP memakai keadaan awal tahun, jadi seharusnya tetap setahun.`); }
-    o.ptkpTahu = ptkp.length === 1 && PTKP.includes(ptkp[0]) ? ptkp[0] : '';
-    if (ptkp.length > 1) add('w', `Status PTKP di converter DJP berbeda antarbulan: ${ptkp.join(', ')}.`);
-    if (o.ptkpTahu && o.gol.length && !o.gol.includes(M.golTer(o.ptkpTahu))) add('w', `PTKP di converter DJP ${o.ptkpTahu} (TER ${M.golTer(o.ptkpTahu)}), tetapi PPh yang terbit cocok dengan TER ${o.gol.join(' atau ')}.`);
-    const g = o.gol.length ? o.gol : GOL; o.pilihan = PTKP.filter(p => g.includes(M.golTer(p))); if (o.ptkpTahu && !o.pilihan.includes(o.ptkpTahu)) o.pilihan.unshift(o.ptkpTahu);
+    o.ptkpTahu = PTKP.includes(ptkp[0]) ? ptkp[0] : '';
+    if (ptkp.length > 1) add('w', `Status PTKP di converter DJP berbeda antarbulan: ${ptkp.join(', ')}. Yang dipakai adalah bulan paling awal.`);
+    if (o.ptkpTahu && o.gol.length && !o.campur && !o.gol.includes(M.golTer(o.ptkpTahu))) add('w', `PTKP di converter DJP ${o.ptkpTahu} (TER ${M.golTer(o.ptkpTahu)}), tetapi PPh yang terbit cocok dengan TER ${o.gol.join(' atau ')}.`);
+    const g = o.gol.length ? o.gol : GOL; o.pilihan = PTKP.filter(p => g.includes(M.golTer(p)));
     o.ptkp = o.ptkpTahu || (o.pilihan.length === 1 ? o.pilihan[0] : '');
   }
 
@@ -108,5 +117,5 @@
     })));
     return M.keSetahun({ BPMP:rows }, {}, k).data;
   }
-  return { susun, keTemplate, golPph, pphTer, rentang };
+  return { susun, keTemplate, cocokkan, PTKP, golPph, pphTer, rentang };
 });
