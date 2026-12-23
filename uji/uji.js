@@ -115,6 +115,8 @@ uji('Rekap BPMP: kelompok TER dari bruto dan PPh', () => {
 uji('Rekap BPMP: ganda, batal, pembetulan, dan file yang ditolak', () => {
   const a = eb(1, [[N1, 9e6, 157500, 'X'], [N1, 8e6, 120000, 'X', 'Normal-Pembetulan'], [N2, 9e6, 157500, 'Y', 'Dibatalkan'], [N3, 9e6, 157500, 'P'], [N3, 9e6, 157500, 'Q'], [N4, 9e6, 157500, 'Z', '', '21-100-07']]), r = R.susun([a, a]);
   assert.deepEqual([r.orang.length, siapa(r, N1).bruto, siapa(r, N1).n, siapa(r, N3).ganda], [2, 8e6, 1, [1]]); assert.deepEqual([r.info.batal, r.info.bukanTetap], [2, 2]);
+  const k = R.susun([eb(1, [[N1, 9e6, 157500, 'A', 'Normal'], [N1, 8e6, 120000, 'A', 'Pembetulan'], [N2, 8e6, 120000, 'B', 'Pembetulan'], [N3, 9e6, 157500, 'C', 'Normal'], [N3, 8e6, 120000, 'D', 'Pembetulan'], [N4, 9e6, 157500, 'E', 'Tidak Valid']])]);
+  assert.deepEqual([siapa(k, N1).bruto, siapa(k, N1).n, siapa(k, N2).catatan.length, siapa(k, N3).n, k.info.batal, k.orang.length], [8e6, 1, 0, 2, 1, 3]); assert(/Normal dan BPMP Pembetulan/.test(siapa(k, N3).catatan[0].t));
   assert(/Tahun/.test(R.susun([a, eb(2, [[N1, 9e6, 157500]], '2025')]).salah)); assert(/SPT Masa/.test(R.susun([{ nama:'s', d:spt([barisSpt(N1, '21-100-01', 9e6, 1.75)]) }]).salah));
 });
 uji('Rekap BPMP: converter DJP melengkapi PTKP, lalu semuanya tersimpan ke template', () => {

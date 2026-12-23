@@ -70,7 +70,9 @@
     if (o.lewat.length) add('e', `Tidak ada BPMP ${rentang(o.lewat)}, padahal bulan sebelum dan sesudahnya ada. Kemungkinan terlewat.`);
     if (o.sebelum.length) add('w', `BPMP pertama di ${M.BULAN[awal - 1]}. Wajar bila baru masuk ${M.BULAN[awal - 1]}. Bila sudah bekerja sebelumnya, BPMP ${rentang(o.sebelum)} terlewat.`);
     if (o.sesudah.length) add('w', `BPMP terakhir di ${M.BULAN[akhir - 1]}. Wajar bila sudah berhenti, karena bulan terakhirnya memakai BPA1/BPA2. Bila masih bekerja, BPMP ${rentang(o.sesudah)} terlewat.`);
-    if (o.ganda.length) add('w', `Ada lebih dari satu BPMP di ${rentang(o.ganda)}. Pastikan bukan bukti potong ganda.`);
+    const koreksi = o.ganda.filter(m => o.sel[m].isi.some(z => z.koreksi) && o.sel[m].isi.some(z => !z.koreksi)), dobel = o.ganda.filter(m => !koreksi.includes(m));
+    if (koreksi.length) add('w', `Di ${rentang(koreksi)} ada BPMP Normal dan BPMP Pembetulan dengan nomor berbeda, dan keduanya terhitung. Cek di Coretax apakah yang Normal masih berlaku.`);
+    if (dobel.length) add('w', `Ada lebih dari satu BPMP di ${rentang(dobel)}. Pastikan bukan bukti potong ganda.`);
     if (o.sel[12]) add('w', 'Ada BPMP Desember. Masa terakhir seharusnya memakai BPA1/BPA2.');
     tebakTer(o, ada, [...ptkp], add);
     o.tingkat = o.catatan.some(c => c.lv === 'e') ? 0 : o.catatan.length ? 1 : 2; return o;

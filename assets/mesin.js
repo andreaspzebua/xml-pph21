@@ -590,7 +590,7 @@
     for (let r = letak.r + 1; r <= rg.e.r; r++) {
       const row = {}, hilang = {}; Object.keys(letak.k).forEach(x => { const q = sel(r, letak.k[x]); if (q && q.t !== 'e' && !kosong(q.v)) ambilSel(row, hilang, f[x], q); });
       if (!row.CounterpartTin && !row._slip) continue;
-      if (/batal|cancel|hapus|delete|^diganti/i.test(row._status || '')) { batal++; continue; }
+      if (/batal|cancel|hapus|delete|^diganti|(tidak|in) ?valid/i.test(row._status || '')) { batal++; continue; }
       if (row.TaxObjectCode && !OBJ_TETAP.some(o => o[0] === row.TaxObjectCode)) { bukanTetap++; continue; }
       if (/^tanpafasilitas/.test(kunci(row.TaxCertificate))) row.TaxCertificate = 'N/A';
       if (Object.keys(hilang).length) row._hilang = hilang; row._asal = { sheet:sn, baris:r + 1, kolom };
