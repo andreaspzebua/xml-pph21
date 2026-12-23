@@ -97,4 +97,31 @@ uji('Converter DJP BPMP dan BPA1 disatukan menjadi data setahun', () => {
   assert.equal(M.satukanSetahun({ BPMP:bp.slice(0, 1) }, {}), null); assert.equal(M.satukanSetahun({ BPMP:bp.concat(Object.assign({}, x, { TaxPeriodMonth:'1', TaxPeriodYear:'2025' })) }, {}), null); assert.equal(M.turunkan(M.satukanSetahun({ BPMP:bp.slice(5), A1:[a] }, {}).tahunan, 12).hasil.A1[0]._lalu, '');
   assert(M.satukanSetahun({ BPMP:bp, A2:[a] }, {}).tahunan.A2.bulan[1].length); a.SalaryPensionJhtTht = '1000'; assert(/lebih kecil/.test(M.turunkan(M.satukanSetahun({ BPMP:bp, A1:[a] }, {}).tahunan, 12).hasil.A1[0]._cek[0].m)); });
 uji('Converter DJP kosong tidak memuat data contoh', () => ['A1', 'A2', 'BPMP', 'BP21'].forEach(k => { const wb = X.read(T.djp(X, C[k], k, [], { tin:'' }).isi, { type:'array' }), s = wb.Sheets.DATA; assert.equal(M.kosong((s[C[k].tin] || {}).v), true); Object.values(C[k].kolom).forEach(c => { const q = s[c + C[k].awal]; assert(!q || q.f || M.kosong(q.v), k + c); }); }));
+/* ---------- Cek BPMP sepanjang tahun (data rekaan) ---------- */
+const R = require('../assets/rekap.js'), KEPALA_EB = ['Masa Pajak (Bulan)', 'Masa Pajak (Tahun)', 'Nomor Pemotongan', 'Status', 'NITKU/Nomor Identitas Sub Unit Organisasi', 'Jenis Pajak', 'Kode Objek Pajak', 'Nomor Identitas WP', 'Nama', 'Dasar Pengenaan Pajak (Rp)', 'Pajak Penghasilan (Rp)', 'Fasilitas Pajak', 'Dilaporkan Dalam SPT', 'SPT Telah/Sedang Diperiksa', 'SPT Dalam Penanganan Hukum'];
+const eb = (m, isi, th) => { const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([KEPALA_EB].concat(isi.map(([nik, bruto, pph, slip, status, kode]) => [M.BULAN[m - 1], th || '2026', slip || nik + '-' + m, status || 'Normal', P.tin + '000000', 'Pasal 21', kode || '21-100-01', nik, 'Contoh ' + nik.slice(-1), bruto, pph, 'Tanpa Fasilitas', 'false', '-', '-']))), 'data'); return { nama:'eb' + m, d:buku(X.write(wb, { type:'array', bookType:'xlsx' })) }; };
+const N1 = '3273011205900001', N2 = '3273011205900002', N3 = '3273011205900003', N4 = '3273011205900004', siapa = (r, n) => r.orang.find(o => o.nik === n);
+uji('Rekap BPMP: bulan terlewat dibedakan dari baru masuk dan berhenti', () => {
+  const f = Array.from({ length:11 }, (_, i) => i + 1).map(m => eb(m, [[N1, 9000000, 157500], ...(m === 4 || m === 5 ? [] : [[N2, 9000000, 90000]]), ...(m >= 6 ? [[N3, 9000000, 157500]] : [])])), r = R.susun(f);
+  assert.deepEqual([r.p.tin, r.p.tahun, r.bulan.length, r.orang[0].nik], [P.tin, '2026', 11, N2]); assert.deepEqual(siapa(r, N2).lewat, [4, 5]); assert.deepEqual([siapa(r, N3).lewat, siapa(r, N3).sebelum], [[], [1, 2, 3, 4, 5]]); assert.equal(siapa(r, N1).catatan.length, 0); assert.deepEqual([siapa(r, N1).n, siapa(r, N1).bruto, siapa(r, N1).pph], [11, 99e6, 1732500]);
+  const b = R.susun(f.filter((_, i) => i !== 3 && i !== 4)); assert.deepEqual(siapa(b, N2).lewat, []); // bulan yang filenya belum ada tidak dianggap terlewat
+});
+uji('Rekap BPMP: kelompok TER dari bruto dan PPh', () => {
+  Object.keys(M.PTKP_RP).forEach(p => [54e5, 62e5, 9e6, 154e5, 3e7, 123456789].forEach(b => assert(R.golPph(b, M.pphBulan(M.lengkapi('BPMP', { Gross:String(b), StatusTaxExemption:p }, P))).includes(M.golTer(p)), p + b)));
+  assert.deepEqual([R.golPph(154e5, 1078000), R.golPph(5e6, 0), R.golPph(9e6, 1)], [['A'], ['A', 'B', 'C'], []]);
+  const pph = (g, b) => R.pphTer(g, b).pph, r = R.susun([eb(1, [[N1, 5e6, 0], [N2, 9e6, pph('C', 9e6)], [N3, 9e6, pph('A', 9e6)], [N4, 9e6, 5]]), eb(2, [[N1, 5e6, 0], [N2, 154e5, pph('C', 154e5)], [N3, 9e6, pph('B', 9e6)], [N4, 9e6, pph('A', 9e6)]])]);
+  assert.deepEqual([siapa(r, N1).gol, siapa(r, N1).ptkp, siapa(r, N2).gol, siapa(r, N2).ptkp], [[], '', ['C'], 'K/3']); assert(siapa(r, N3).campur && /berubah/.test(siapa(r, N3).catatan[0].t)); assert(/tidak cocok/.test(siapa(r, N4).catatan[0].t)); assert.deepEqual(siapa(r, N4).gol, ['A']); assert(!siapa(r, N4).ptkp && ['TK/0', 'TK/1', 'K/0'].every(p => siapa(r, N4).pilihan.includes(p)) && !siapa(r, N4).pilihan.includes('K/1'));
+});
+uji('Rekap BPMP: ganda, batal, pembetulan, dan file yang ditolak', () => {
+  const a = eb(1, [[N1, 9e6, 157500, 'X'], [N1, 8e6, 120000, 'X', 'Normal-Pembetulan'], [N2, 9e6, 157500, 'Y', 'Dibatalkan'], [N3, 9e6, 157500, 'P'], [N3, 9e6, 157500, 'Q'], [N4, 9e6, 157500, 'Z', '', '21-100-07']]), r = R.susun([a, a]);
+  assert.deepEqual([r.orang.length, siapa(r, N1).bruto, siapa(r, N1).n, siapa(r, N3).ganda], [2, 8e6, 1, [1]]); assert.deepEqual([r.info.batal, r.info.bukanTetap], [2, 2]);
+  assert(/Tahun/.test(R.susun([a, eb(2, [[N1, 9e6, 157500]], '2025')]).salah)); assert(/SPT Masa/.test(R.susun([{ nama:'s', d:spt([barisSpt(N1, '21-100-01', 9e6, 1.75)]) }]).salah));
+});
+uji('Rekap BPMP: converter DJP melengkapi PTKP, lalu semuanya tersimpan ke template', () => {
+  const djp = m => ({ nama:'djp' + m, d:buku(T.djp(X, C.BPMP, 'BPMP', [{ CounterpartTin:N1, StatusTaxExemption:'K/1', Position:'Analis', Gross:'9000000' }], Object.assign({}, POKOK, { masa:String(m), tanggal:M.akhirBulan('2026', m) })).isi) });
+  const r = R.susun([eb(1, [[N1, 9e6, 90000], [N2, 9e6, 157500]]), djp(1), djp(2), eb(3, [[N2, 9e6, 157501]])]); assert.deepEqual([siapa(r, N1).ptkp, siapa(r, N1).jabatan, siapa(r, N1).pph, siapa(r, N1).n, siapa(r, N2).lewat], ['K/1', 'Analis', 180000, 2, [2]]);
+  siapa(r, N2).ptkp = 'TK/0'; const h = buku(T.templat(X, C.tetap, T.lembarSetahun('A1', R.keTemplate(r, 'A1', 'Staf')), Object.assign({ masa:'', tanggal:'' }, r.p)).isi), b = h.tahunan.A1.bulan, i = (m, n) => b[m].find(q => q.CounterpartTin === n);
+  assert.deepEqual([h.p.tin, h.p.tahun, b[1].length, b[2].length, b[3].length], [P.tin, '2026', 2, 1, 1]); assert.deepEqual([i(1, N1)._nama, i(1, N1).StatusTaxExemption, i(1, N1).Position, i(1, N1).SalaryPensionJhtTht, i(1, N1)._pph], ['Contoh 1', 'K/1', 'Analis', '9000000', undefined]); assert.deepEqual([i(1, N2).Position, i(1, N2).StatusTaxExemption, i(1, N2)._pph, i(3, N2)._pph], ['Staf', 'TK/0', undefined, '157501']);
+  assert(/converter DJP K\/1/.test(siapa(R.susun([eb(1, [[N1, 9e6, 157500]]), djp(1)]), N1).catatan[0].t));
+});
 console.log(n + ' uji lulus');

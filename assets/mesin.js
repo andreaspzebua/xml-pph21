@@ -575,6 +575,31 @@
     return { sheet:sn, spt:true, jumlah:semua.length, batal, per:n };
   }
 
+  /* Export daftar BPMP dari menu eBupot (Sudah Terbit). Memuat bulan dan PPh, tetapi tidak memuat PTKP dan jabatan. */
+  const EBUPOT = { masapajakbulan:'TaxPeriodMonth', masapajaktahun:'TaxPeriodYear', nomorpemotongan:'_slip', status:'_status', nitkunomoridentitassubunitorganisasi:'IDPlaceOfBusinessActivity', kodeobjekpajak:'TaxObjectCode', nomoridentitaswp:'CounterpartTin', nama:'_nama', dasarpengenaanpajakrp:'Gross', pajakpenghasilanrp:'_pph', fasilitaspajak:'TaxCertificate' };
+  function bacaEbupot(sel, rg) {
+    for (let r = rg.s.r; r <= Math.min(rg.e.r, 15); r++) {
+      const k = {}; for (let c = rg.s.c; c <= rg.e.c; c++) { const q = sel(r, c), x = q && q.t === 's' && EBUPOT[kunci(q.v)]; if (x && !(x in k)) k[x] = c; }
+      if (['TaxPeriodMonth', '_slip', 'CounterpartTin', 'Gross', '_pph'].every(x => x in k)) return { r, k };
+    }
+    return null;
+  }
+  function isiEbupot(sel, rg, letak, sn, hasil, p) {
+    const f = Object.assign({}, JENIS.BPMP.f, { _pph:{ x:'_pph', t:'uang' }, _slip:{ x:'_slip', t:'teks' }, _status:{ x:'_status', t:'teks' } }), kolom = {}, tin = new Set(); let batal = 0, bukanTetap = 0, jumlah = 0;
+    Object.keys(letak.k).forEach(x => { kolom[x] = hurufKolom(letak.k[x] + 1); });
+    for (let r = letak.r + 1; r <= rg.e.r; r++) {
+      const row = {}, hilang = {}; Object.keys(letak.k).forEach(x => { const q = sel(r, letak.k[x]); if (q && q.t !== 'e' && !kosong(q.v)) ambilSel(row, hilang, f[x], q); });
+      if (!row.CounterpartTin && !row._slip) continue;
+      if (/batal|cancel|hapus|delete|^diganti/i.test(row._status || '')) { batal++; continue; }
+      if (row.TaxObjectCode && !OBJ_TETAP.some(o => o[0] === row.TaxObjectCode)) { bukanTetap++; continue; }
+      if (/^tanpafasilitas/.test(kunci(row.TaxCertificate))) row.TaxCertificate = 'N/A';
+      if (Object.keys(hilang).length) row._hilang = hilang; row._asal = { sheet:sn, baris:r + 1, kolom };
+      if (/^\d{22}$/.test(row.IDPlaceOfBusinessActivity || '')) tin.add(row.IDPlaceOfBusinessActivity.slice(0, 16)); (hasil.BPMP = hasil.BPMP || []).push(row); jumlah++;
+    }
+    if (tin.size === 1) p.tin = [...tin][0];
+    return { sheet:sn, ebupot:true, jumlah, batal, bukanTetap };
+  }
+
   /* Pasangkan data XML dengan baris Excel: NIK dulu, lalu urutannya bila NIK muncul beberapa kali atau tidak ada */
   function pasangExcel(d, baris) {
     const per = {}, pakai = new Set(), hasil = new Array(d.rows.length).fill(null);
@@ -721,6 +746,7 @@
     wb.SheetNames.forEach(sn => {
       const ws = wb.Sheets[sn]; if (!ws || !ws['!ref'] || /^(contoh|kamus|keterangan|ref)/i.test(sn.trim())) return;
       const rg = XLSX.utils.decode_range(ws['!ref']), sel = (r, c) => ws[XLSX.utils.encode_cell({ r, c })];
+      const eb = bacaEbupot(sel, rg); if (eb) { info.push(isiEbupot(sel, rg, eb, sn, hasil, p)); return; }
       const spt = bacaSpt(sel, rg); if (spt) { info.push(isiSpt(sel, rg, spt, sn, hasil, p)); return; }
       const th = bacaTahunan(sel, rg, sn, tahunan); if (th) { info.push(th.info); return; }
       let baik = null;

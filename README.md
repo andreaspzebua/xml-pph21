@@ -18,6 +18,7 @@ Jangan mengunggah Excel atau XML berisi data pegawai ke repositori.
 | `assets/mesin.js` | Definisi kolom, tarif TER, aturan validasi, pembuat XML, kamus error Coretax |
 | `assets/app.js`, `assets/gaya.css` | Tampilan |
 | `assets/excel.js`, `assets/cetakan/` | Tombol Simpan ke Excel: menulis data ke template kita atau converter DJP |
+| `assets/rekap.js`, `assets/cekbpmp.js` | Tab Cek BPMP sepanjang tahun: menyatukan export eBupot dan converter DJP per NIK, mencari bulan terlewat, mencocokkan TER |
 | `assets/xlsx.mini.min.js` | Pembaca Excel SheetJS 0.20.3 (lisensi Apache 2.0) |
 | `template/Template-Pegawai-Tetap.xlsx` | Template setahun: tab BPMP per bulan dan tab BPA1 yang menjumlahkannya per NIK |
 | `template/Template-PNS-TNI-Polri.xlsx` | Sama, dengan komponen penghasilan A2 dan tab BPA2 |

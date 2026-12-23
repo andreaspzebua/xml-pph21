@@ -1,0 +1,110 @@
+/* © 2026 Andreas Zebua (taxyapper). Hak cipta dilindungi, lihat LICENSE.md. */
+/* Rekap BPMP setahun: menyatukan export eBupot dan converter DJP per NIK dan per bulan,
+   mencari bulan yang terlewat, dan mencocokkan PPh dengan kelompok TER. */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./mesin.js'));
+  else root.Rekap = factory(root.Mesin);
+})(typeof self !== 'undefined' ? self : this, function (M) {
+  'use strict';
+  const GOL = ['A', 'B', 'C'], pend = m => M.BULAN[m - 1].slice(0, 3), rp = n => 'Rp' + Number(n).toLocaleString('id-ID', { maximumFractionDigits:2 }), jml = n => +n.toFixed(2);
+  const PTKP = M.JENIS.BPMP.f.StatusTaxExemption.e.map(e => e[0]);
+
+  /* [1,2,3,7] menjadi "Jan-Mar, Jul" */
+  function rentang(a) {
+    const r = []; a.forEach(m => { const z = r[r.length - 1]; if (z && z[1] === m - 1) z[1] = m; else r.push([m, m]); });
+    return r.map(([x, y]) => x === y ? pend(x) : pend(x) + (y === x + 1 ? ', ' : '-') + pend(y)).join(', ');
+  }
+  const pphTer = (g, bruto) => { const t = M.TER[g].find(r => r[0] === null || bruto <= r[0])[1]; return { tarif:t, pph:Math.round(+(bruto * t / 100).toFixed(4)) }; };
+  /* Kelompok TER yang menghasilkan PPh ini. Selisih Rp1 dianggap pembulatan. */
+  const golPph = (bruto, pph) => GOL.filter(g => Math.abs(pphTer(g, bruto).pph - pph) <= 1);
+  const tanpaFasilitas = r => M.kosong(r.TaxCertificate) || r.TaxCertificate === 'N/A' || r.TaxCertificate === 'DTP';
+
+  /* berkas = [{ nama, d }], d = hasil Mesin.bacaExcel. Mengembalikan { salah } atau rekapnya. */
+  function susun(berkas) {
+    const semua = [], tin = new Set(), nitku = new Set(), abai = [], info = { batal:0, ganda:0, bukanTetap:0, tanpaMasa:0 };
+    for (const { nama, d } of berkas) {
+      if (d.tahunan) return { salah:nama + ' adalah template taxyapper. Buka file itu lewat Impor file Excel di tab Buat XML. Di sini cukup export eBupot atau converter BPMP dari DJP.' };
+      if (d.info.some(q => q.spt)) return { salah:nama + ' adalah export dari SPT Masa, yang tidak memuat bulan pajaknya. Pakai export dari menu eBupot, BPMP, Sudah Terbit.' };
+      const ebupot = d.info.some(q => q.ebupot), bp = d.hasil.BPMP || []; d.info.forEach(q => { info.batal += q.batal || 0; info.bukanTetap += q.bukanTetap || 0; });
+      if (!bp.length) { abai.push(nama); continue; }
+      if (d.p.tin) tin.add(d.p.tin);
+      bp.forEach((r, i) => {
+        const m = +(r.TaxPeriodMonth || d.p.masa), nik = r.CounterpartTin || ''; if (!(m >= 1 && m <= 12)) { info.tanpaMasa++; return; }
+        nitku.add(r.IDPlaceOfBusinessActivity || d.p.nitku || '');
+        semua.push({ m, tahun:String(r.TaxPeriodYear || d.p.tahun || ''), nik, r, ebupot, berkas:nama, urut:i, bruto:+r.Gross || 0, pph:ebupot && !M.kosong(r._pph) && !isNaN(+r._pph) ? +r._pph : null, slip:r._slip || '', koreksi:/betul|pengganti|amend/i.test(r._status || '') });
+      });
+    }
+    if (tin.size > 1) return { salah:'NPWP pemotongnya berbeda. Impor file dari satu pemotong saja.' };
+    const tahun = new Set(semua.map(z => z.tahun).filter(Boolean)); if (tahun.size > 1) return { salah:`Tahun pajaknya bercampur (${[...tahun].sort().join(' dan ')}). Cek satu tahun saja dalam sekali impor.` };
+    if (!semua.length) return { salah:info.tanpaMasa ? 'Masa pajak di file ini kosong, sehingga bulannya tidak diketahui.' : 'Tidak ada data BPMP di file yang dipilih.' };
+
+    const per = new Map(), adaFile = new Set(), jumlah = {};
+    semua.forEach(z => { adaFile.add(z.m); const k = z.nik || 'kosong|' + z.berkas + z.urut; if (!per.has(k)) per.set(k, []); per.get(k).push(z); });
+    const bulan = [...adaFile].sort((a, b) => a - b);
+    const orang = [...per.values()].map(a => satuOrang(a, bulan, info));
+    orang.forEach(o => Object.keys(o.sel).forEach(m => { const j = jumlah[m] = jumlah[m] || { n:0, bruto:0, pph:0 }; j.n += o.sel[m].n; j.bruto = jml(j.bruto + o.sel[m].bruto); j.pph += o.sel[m].pph || 0; }));
+    orang.sort((a, b) => a.tingkat - b.tingkat || (a.nama || a.nik).localeCompare(b.nama || b.nik));
+    const satuNitku = nitku.size === 1 ? [...nitku][0] : '', t = [...tin][0] || '';
+    return { orang, bulan, jumlah, info, abai, p:{ tin:t, tahun:[...tahun][0] || '', nitku:satuNitku && satuNitku !== t + '000000' ? satuNitku : '' } };
+  }
+
+  function satuOrang(a, bulan, info) {
+    const o = { nik:a[0].nik, nama:'', jabatan:'', sel:{}, catatan:[] }, add = (lv, t) => o.catatan.push({ lv, t }), ptkp = new Set();
+    a.forEach(z => { if (z.r._nama) o.nama = z.r._nama; if (!z.ebupot) { if (z.r.Position) o.jabatan = z.r.Position; if (z.r.StatusTaxExemption) ptkp.add(z.r.StatusTaxExemption); } });
+    bulan.forEach(m => {
+      const isi = a.filter(z => z.m === m); if (!isi.length) return;
+      // Nomor bukti potong yang sama cukup dihitung sekali; pembetulan mengalahkan aslinya
+      const E = [], D = []; isi.forEach(z => {
+        const L = z.ebupot ? E : D, i = L.findIndex(y => z.ebupot ? z.slip && y.slip === z.slip : y.berkas !== z.berkas && y.bruto === z.bruto);
+        if (i < 0) L.push(z); else { info.ganda++; if (z.koreksi || !L[i].koreksi) L[i] = z; }
+      });
+      const pakai = E.length ? E : D, total = L => jml(L.reduce((t, z) => t + z.bruto, 0));
+      const pph = pakai.map(z => z.pph !== null ? z.pph : M.pphBulan(M.lengkapi('BPMP', z.r, {}), ''));
+      const s = o.sel[m] = { n:pakai.length, bruto:total(pakai), pph:pph.some(x => x === null) ? null : pph.reduce((t, x) => t + x, 0), terbit:!!E.length, isi:pakai, ptkp:(D[0] || { r:{} }).r.StatusTaxExemption || '' };
+      if (E.length && D.length && Math.abs(total(D) - s.bruto) >= 1) add('w', `${M.BULAN[m - 1]}: bruto di Coretax ${rp(s.bruto)}, di converter DJP ${rp(total(D))}.`);
+    });
+    const ada = Object.keys(o.sel).map(Number), awal = ada[0], akhir = ada[ada.length - 1], kosong = bulan.filter(m => !o.sel[m]);
+    o.n = ada.reduce((t, m) => t + o.sel[m].n, 0); o.bruto = jml(ada.reduce((t, m) => t + o.sel[m].bruto, 0)); o.pph = ada.reduce((t, m) => t + (o.sel[m].pph || 0), 0);
+    o.lewat = kosong.filter(m => m > awal && m < akhir); o.sebelum = kosong.filter(m => m < awal); o.sesudah = kosong.filter(m => m > akhir && m < 12); o.ganda = ada.filter(m => o.sel[m].n > 1);
+    if (!o.nik) add('e', 'NIK kosong, sehingga tidak bisa dicocokkan dengan bulan lain.');
+    if (o.lewat.length) add('e', `Tidak ada BPMP ${rentang(o.lewat)}, padahal bulan sebelum dan sesudahnya ada. Kemungkinan terlewat.`);
+    if (o.sebelum.length) add('w', `BPMP pertama di ${M.BULAN[awal - 1]}. Wajar bila baru masuk ${M.BULAN[awal - 1]}. Bila sudah bekerja sebelumnya, BPMP ${rentang(o.sebelum)} terlewat.`);
+    if (o.sesudah.length) add('w', `BPMP terakhir di ${M.BULAN[akhir - 1]}. Wajar bila sudah berhenti, karena bulan terakhirnya memakai BPA1/BPA2. Bila masih bekerja, BPMP ${rentang(o.sesudah)} terlewat.`);
+    if (o.ganda.length) add('w', `Ada lebih dari satu BPMP di ${rentang(o.ganda)}. Pastikan bukan bukti potong ganda.`);
+    if (o.sel[12]) add('w', 'Ada BPMP Desember. Masa terakhir seharusnya memakai BPA1/BPA2.');
+    tebakTer(o, ada, [...ptkp], add);
+    o.tingkat = o.catatan.some(c => c.lv === 'e') ? 0 : o.catatan.length ? 1 : 2; return o;
+  }
+
+  /* PPh hanya menunjukkan kelompok TER. Beberapa status PTKP memakai kelompok yang sama, jadi hasilnya daftar kemungkinan. */
+  function tebakTer(o, ada, ptkp, add) {
+    const cocok = {}, beda = []; let sisa = GOL.slice();
+    ada.forEach(m => {
+      const s = o.sel[m], z = s.isi[0]; if (!s.terbit || s.n > 1 || z.pph === null || !z.bruto || !tanpaFasilitas(z.r) || z.r.TaxObjectCode === '21-100-32') return;
+      const g = golPph(z.bruto, z.pph); if (!g.length) { beda.push(m); return; } cocok[m] = g; sisa = sisa.filter(x => g.includes(x));
+    });
+    const bl = Object.keys(cocok).map(Number); o.dasar = bl.length; o.campur = bl.length > 0 && !sisa.length; o.gol = bl.length && sisa.length < 3 ? sisa : [];
+    beda.slice(0, 3).forEach(m => { const s = o.sel[m]; add('w', `${M.BULAN[m - 1]}: PPh ${rp(s.pph)} dari bruto ${rp(s.bruto)} tidak cocok dengan TER mana pun. Seharusnya ${GOL.map(g => `TER ${g} ${rp(pphTer(g, s.bruto).pph)}`).join(', ')}.`); });
+    if (beda.length > 3) add('w', `PPh yang tidak cocok dengan TER juga ada di ${rentang(beda.slice(3))}.`);
+    if (o.campur) { const k = {}; bl.forEach(m => { if (cocok[m].length < 3) { const n = cocok[m].join('/'); (k[n] = k[n] || []).push(m); } }); add('w', `Kelompok TER-nya berubah: ${Object.keys(k).map(n => `TER ${n} di ${rentang(k[n])}`).join(', ')}. PTKP memakai keadaan awal tahun, jadi seharusnya tetap setahun.`); }
+    o.ptkpTahu = ptkp.length === 1 && PTKP.includes(ptkp[0]) ? ptkp[0] : '';
+    if (ptkp.length > 1) add('w', `Status PTKP di converter DJP berbeda antarbulan: ${ptkp.join(', ')}.`);
+    if (o.ptkpTahu && o.gol.length && !o.gol.includes(M.golTer(o.ptkpTahu))) add('w', `PTKP di converter DJP ${o.ptkpTahu} (TER ${M.golTer(o.ptkpTahu)}), tetapi PPh yang terbit cocok dengan TER ${o.gol.join(' atau ')}.`);
+    const g = o.gol.length ? o.gol : GOL; o.pilihan = PTKP.filter(p => g.includes(M.golTer(p))); if (o.ptkpTahu && !o.pilihan.includes(o.ptkpTahu)) o.pilihan.unshift(o.ptkpTahu);
+    o.ptkp = o.ptkpTahu || (o.pilihan.length === 1 ? o.pilihan[0] : '');
+  }
+
+  /* Isi template taxyapper. k = A1 (swasta) atau A2 (PNS). Bruto masuk ke kolom Gaji karena BPMP tidak merincinya. */
+  function keTemplate(rekap, k, jabatan) {
+    const rows = []; rekap.orang.forEach(o => Object.keys(o.sel).forEach(m => o.sel[m].isi.forEach(z => {
+      const r = Object.assign({}, z.r, { TaxPeriodMonth:String(m), Gross:String(z.bruto), StatusTaxExemption:o.ptkp || o.sel[m].ptkp, Position:z.r.Position || o.jabatan || jabatan || '', _nama:o.nama }); delete r._pph;
+      if (r.TaxCertificate === 'N/A') delete r.TaxCertificate; if (r.IDPlaceOfBusinessActivity === (rekap.p.nitku || rekap.p.tin + '000000')) delete r.IDPlaceOfBusinessActivity;
+      if (r.TaxCertificate === 'ETC' && M.kosong(r.Rate) && z.pph !== null && z.bruto) r.Rate = String(+(z.pph / z.bruto * 100).toFixed(2));
+      // PPh yang terbit ditulis hanya bila rumus template tidak menghasilkan angka yang sama
+      if (z.pph !== null && M.pphBulan(M.lengkapi('BPMP', r, rekap.p), '') !== z.pph) r._pph = String(z.pph);
+      rows.push(r);
+    })));
+    return M.keSetahun({ BPMP:rows }, {}, k).data;
+  }
+  return { susun, keTemplate, golPph, pphTer, rentang };
+});

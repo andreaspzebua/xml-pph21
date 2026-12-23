@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;700&family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
 <link href="https://api.fontshare.com/v2/css?f[]=satoshi@500,700,900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/gaya.css?v=1.9">
+<link rel="stylesheet" href="assets/gaya.css?v=2.0">
 </head>
 <body>
 <div class="pita"><div class="wrap"><b>Data tetap di perangkat Anda.</b> File, NIK, dan gaji tidak diunggah ke internet.</div></div>
@@ -26,6 +26,7 @@
 <main class="wrap">
   <ul class="tab" role="tablist">
     <li role="presentation"><button role="tab" id="t-buat" aria-controls="p-buat" aria-selected="true">Buat XML</button></li>
+    <li role="presentation"><button role="tab" id="t-bpmp" aria-controls="p-bpmp" aria-selected="false" tabindex="-1">Cek BPMP sepanjang tahun</button></li>
     <li role="presentation"><button role="tab" id="t-cek" aria-controls="p-cek" aria-selected="false" tabindex="-1">Cek XML</button></li>
     <li role="presentation"><button role="tab" id="t-error" aria-controls="p-error" aria-selected="false" tabindex="-1">Baca error Coretax</button></li>
     <li role="presentation"><button role="tab" id="t-panduan" aria-controls="p-panduan" aria-selected="false" tabindex="-1">Panduan</button></li>
@@ -73,6 +74,15 @@
     <div id="unduh"></div>
   </section>
 
+  <section class="panel" id="p-bpmp" role="tabpanel" aria-labelledby="t-bpmp" hidden>
+    <h2>Cek BPMP sepanjang tahun</h2>
+    <p class="sub">Kumpulkan BPMP Januari sampai November, lalu lihat NIK mana yang terlewat dan di bulan apa. File hanya dibaca di perangkat Anda.</p>
+    <label class="jatuh" id="jatuh-bpmp"><b>Pilih atau seret file Excel BPMP ke sini</b><span>Boleh semua bulan sekaligus, atau ditambah satu per satu</span><input type="file" id="file-bpmp" accept=".xlsx,.xlsm" multiple class="sembunyi"></label>
+    <ul class="sumber-bpmp"><li><b>Export dari Coretax:</b> eBupot, BPMP, Sudah Terbit, lalu export ke Excel. PPh yang sudah dipotong ikut terbaca.</li><li><b>Converter XML dari DJP:</b> file BPMP yang Anda isi. PTKP dan jabatan ikut terbaca.</li></ul>
+    <div id="pesan-bpmp" role="status"></div>
+    <div id="hasil-bpmp"></div>
+  </section>
+
   <section class="panel" id="p-cek" role="tabpanel" aria-labelledby="t-cek" hidden>
     <h2>Cek XML yang sudah ada</h2>
     <p class="sub">Untuk XML dari converter DJP, aplikasi penggajian, atau hasil suntingan sendiri. Setiap temuan disertai nomor baris seperti di Notepad++.</p>
@@ -112,6 +122,13 @@
     </ol>
     <p>Baru memakai template di tengah tahun? Kolom hijau di tab BPA1/BPA2 boleh ditimpa dengan jumlah setahun dan jumlah PPh BPMP dari catatan Anda.</p>
     <p>Seorang pegawai tidak mendapat BPMP dan A1 di masa yang sama. Di masa terakhirnya cukup A1/A2, dan Coretax menolak A1 bila BPMP masa itu sudah ada.</p>
+    <h3>Cara mengecek BPMP sepanjang tahun</h3>
+    <ol>
+      <li>Di Coretax, buka eBupot, BPMP, Sudah Terbit. Export setiap masa pajak ke Excel.</li>
+      <li>Impor semua filenya di tab <b>Cek BPMP sepanjang tahun</b>. Data disatukan menurut NIK, dan bulan yang kosong di antara dua bulan yang terisi ditandai Lewat.</li>
+      <li>PPh dibagi bruto menunjukkan kelompok TER: <b>A</b> untuk TK/0, TK/1, K/0; <b>B</b> untuk TK/2, TK/3, K/1, K/2; <b>C</b> untuk K/3. Status PTKP di dalam kelompok yang sama tidak bisa dibedakan dari PPh bulanan, jadi pilih sendiri.</li>
+      <li>Simpan ke template taxyapper untuk melanjutkan ke BPA1 atau BPA2.</li>
+    </ol>
     <h3>Langkah impor</h3>
     <ol>
       <li>Terbitkan seluruh BPMP lebih dulu bila Anda akan membuat A1 atau A2.</li>
@@ -171,7 +188,7 @@
     <p><b>Teks panduan dan penjelasan</b> berlisensi <a class="lis" href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.id" target="_blank" rel="license noopener"><span class="cc">CC BY-NC-ND 4.0</span> Atribusi-NonKomersial-TanpaTurunan</a>. Boleh dibagikan apa adanya dengan menyebut <b>taxyapper (@tax.in.talk)</b> dan alamat situs ini. Tidak boleh dijual, diubah, atau diterbitkan ulang sebagai karya sendiri.</p>
     <p><b>Kode program, tampilan, dan template Excel</b>: hak cipta dilindungi, tidak berlisensi terbuka. Menyalin atau menayangkan ulang situs ini, menjualnya, memakainya untuk melatih atau mengisi model AI, dan mengambil isinya secara otomatis tidak diperkenankan tanpa izin tertulis.</p>
     <p>Converter Excel dan format XML tetap milik Direktorat Jenderal Pajak. Pembaca Excel memakai <a href="assets/xlsx.LICENSE.txt" target="_blank" rel="noopener">SheetJS (Apache 2.0)</a>. Izin lain: <a href="mailto:taxyapper@gmail.com">taxyapper@gmail.com</a>.</p>
-    <p class="ver">Versi 1.9, 23 Desember 2026</p>
+    <p class="ver">Versi 2.0, 23 Desember 2026</p>
   </div>
 </footer>
 
@@ -191,8 +208,10 @@
 
 <noscript><p class="wrap">Halaman ini memerlukan JavaScript.</p></noscript>
 <script src="assets/xlsx.mini.min.js"></script>
-<script src="assets/mesin.js?v=1.9"></script>
-<script src="assets/excel.js?v=1.9"></script>
-<script src="assets/app.js?v=1.9"></script>
+<script src="assets/mesin.js?v=2.0"></script>
+<script src="assets/excel.js?v=2.0"></script>
+<script src="assets/rekap.js?v=2.0"></script>
+<script src="assets/app.js?v=2.0"></script>
+<script src="assets/cekbpmp.js?v=2.0"></script>
 </body>
 </html>

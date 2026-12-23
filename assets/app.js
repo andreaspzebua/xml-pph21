@@ -6,13 +6,13 @@
   const h = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
   const angka = n => Number(n).toLocaleString('id-ID', { maximumFractionDigits:2 });
   const CAP = { e:'Salah', w:'Perlu dicek', i:'Catatan' };
-  const PER = 50, VERSI = '1.9';
+  const PER = 50, VERSI = '2.0';
 
   const S = { jenis:'A1', p:{ tin:'', nitku:'', tahun:'', masa:'', tanggal:'' }, rows:{ A1:[], A2:[], BPMP:[], BP21:[] }, tahunan:null, masa:0, turun:null, hal:0, saring:false, cek:null, buka:-1, berkas:[], ubah:false, xmlAkhir:null, riwayat:[], impor:false, semuaTemuan:false, xmlError:null, xmlCek:null };
   const rows = () => S.rows[S.jenis];
 
   /* ---------- Tab ---------- */
-  const TAB = ['buat', 'cek', 'error', 'panduan', 'hubungi'];
+  const TAB = ['buat', 'bpmp', 'cek', 'error', 'panduan', 'hubungi'];
   function keTab(t) { TAB.forEach(x => { const a = x === t; $('t-' + x).setAttribute('aria-selected', a); $('t-' + x).tabIndex = a ? 0 : -1; $('p-' + x).hidden = !a; }); if (t === 'error') gambarSumber(); if (t === 'hubungi') { const q = $('formulir'); if (!q.src) q.src = q.dataset.src; } }
   TAB.forEach((x, i) => { $('t-' + x).onclick = () => keTab(x); $('t-' + x).onkeydown = e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { const y = TAB[(i + d + TAB.length) % TAB.length]; keTab(y); $('t-' + y).focus(); } }; });
 
@@ -325,7 +325,7 @@
     try {
       if (/\.xml$/i.test(f.name)) { P.innerHTML = ''; keTab('cek'); return terimaXml(f); }
       if (daftar.some(z => !/\.(xlsx|xlsm)$/i.test(z.name))) throw new Error('jenis');
-      const ds = []; for (const z of daftar) ds.push(await bacaBuku(z)); const d = gabungFile(ds), ada = d.info.filter(q => q.jumlah), spt = ada.filter(q => q.spt);
+      const ds = []; for (const z of daftar) ds.push(await bacaBuku(z)); if (ds.some(z => z.info.some(q => q.ebupot))) { P.innerHTML = ''; keTab('bpmp'); return window.CekBpmp.terima(...daftar); } const d = gabungFile(ds), ada = d.info.filter(q => q.jumlah), spt = ada.filter(q => q.spt);
       const usang = d.info.find(q => q.usang), tanpa = d.info.filter(q => q.tanpaBulan);
       if (usang) { P.innerHTML = '<div class="info e"><p><b>Ini template versi 1.5 yang sudah diganti.</b> Unduh template terbaru di atas. Sekarang setiap bulan punya tab sendiri dengan rincian penghasilan. Salin NIK, PTKP, jabatan, dan bruto Anda ke tab bulannya.</p></div>'; return; }
       if (tanpa.length) { P.innerHTML = `<div class="info e"><p><b>Bulan untuk sheet ${tanpa.map(q => h(q.sheet)).join(', ')} tidak diketahui.</b> Kembalikan nama sheetnya seperti di template, misalnya BPMP_Mar, lalu buka lagi.</p></div>`; return; }
@@ -496,8 +496,18 @@
   }
   $('baca-error').onclick = jelaskan;
 
+  /* ---------- Dipakai tab Cek BPMP (cekbpmp.js) ---------- */
+  function bukaSetahun(tahunan, p) {
+    if ((S.tahunan || TETAP.some(k => S.rows[k].length)) && !confirm('Data pegawai tetap yang sekarang ada di tab Buat XML akan diganti. Lanjutkan?')) return false;
+    if (S.p.tin && p.tin && S.p.tin !== p.tin && S.rows.BP21.length) { if (!confirm('Data BP21 di tab Buat XML milik pemotong lain dan akan dihapus dari halaman ini. Lanjutkan?')) return false; S.rows.BP21 = []; }
+    kunciMasa(S.rows.BP21, S.p); Object.assign(S.p, { tin:p.tin || '', nitku:p.nitku || '', tahun:p.tahun || '', masa:'', tanggal:'' }); delete S.p.hilangTin;
+    S.tahunan = tahunan; S.jenis = 'BPMP'; S.ubah = S.impor = true; S.semuaTemuan = S.banyakFile = false; pilihMasa(12, true);
+    $('pesan-excel').innerHTML = '<div class="info w"><p><b>BPMP yang sudah terbit jangan diimpor lagi ke Coretax agar tidak ganda.</b> Halaman ini dibuka di Desember. Klik Salin pegawai dari November, periksa penghasilannya, lalu buat A1.</p></div>'; keTab('buat'); window.scrollTo(0, 0); return true;
+  }
+  window.Alat = { $, h, angka, bacaBuku, muatCetakan, unduhBlob, bukaSetahun, XLS };
+
   /* ---------- Seret dan lepas ---------- */
-  [['jatuh-excel', terimaExcel], ['jatuh-xml', terimaXml]].forEach(([id, fn]) => { const el = $(id); el.ondragover = e => { e.preventDefault(); el.classList.add('hover'); }; el.ondragleave = () => el.classList.remove('hover'); el.ondrop = e => { e.preventDefault(); el.classList.remove('hover'); fn(...e.dataTransfer.files); }; });
+  [['jatuh-excel', terimaExcel], ['jatuh-xml', terimaXml], ['jatuh-bpmp', (...f) => window.CekBpmp.terima(...f)]].forEach(([id, fn]) => { const el = $(id); el.ondragover = e => { e.preventDefault(); el.classList.add('hover'); }; el.ondragleave = () => el.classList.remove('hover'); el.ondrop = e => { e.preventDefault(); el.classList.remove('hover'); fn(...e.dataTransfer.files); }; });
   window.addEventListener('beforeunload', e => { if (S.ubah && (S.tahunan || Object.values(S.rows).some(r => r.length))) { e.preventDefault(); e.returnValue = ''; } });
 
   gambarPemotong(); segar();
