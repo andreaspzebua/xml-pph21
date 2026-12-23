@@ -15,12 +15,16 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;700&family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
 <link href="https://api.fontshare.com/v2/css?f[]=satoshi@500,700,900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/gaya.css?v=2.2">
+<link rel="stylesheet" href="assets/gaya.css?v=2.3">
 </head>
 <body>
 <div class="pita"><div class="wrap"><b>Data tetap di perangkat Anda.</b> File, NIK, dan gaji tidak diunggah ke internet.</div></div>
+<svg class="sembunyi" aria-hidden="true"><symbol id="gembok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol></svg>
 <header class="wrap kepala">
-  <h1>Generator XML Bukti Potong PPh 21 <span>by <a href="https://taxyapper.my.id" target="_blank" rel="noopener">taxyapper</a></span></h1>
+  <div class="judul">
+    <h1>Generator XML Bukti Potong PPh 21 <span>by <a href="https://taxyapper.my.id" target="_blank" rel="noopener">taxyapper</a></span></h1>
+    <details class="log" id="log-versi"><summary title="Lihat perubahan tiap versi">v2.3</summary><div><b>Perubahan tiap versi</b><dl><dt>2.3</dt><dd>Keterangan data aman di setiap tab, log versi, langkah export BPMP.</dd><dt>2.2</dt><dd>Cek BPMP: PPh per bulan, PTKP awal, kotak impor per bulan. BPA1/BPA2: Bulan Mulai lalu Bulan Terakhir.</dd><dt>2.1</dt><dd>Cek BPMP: status Pembetulan dan Tidak Valid.</dd><dt>2.0</dt><dd>Tab baru: Cek BPMP sepanjang tahun.</dd><dt>1.9</dt><dd>Daftar kesalahan setelah impor. Pindah antara Excel taxyapper dan DJP.</dd><dt>1.8</dt><dd>Alamat situs di template Excel.</dd><dt>1.7</dt><dd>Unduhan template versi DJP.</dd><dt>1.6</dt><dd>Template setahun dengan tab per bulan. PNS dipisah.</dd><dt>1.4</dt><dd>Keterangan hak cipta.</dd><dt>1.3</dt><dd>Baca export SPT Masa, simpan ke Excel, TER otomatis.</dd><dt>1.0</dt><dd>Buat XML, cek XML, dan baca error Coretax.</dd></dl></div></details>
+  </div>
   <p class="sub">Isi data pegawai atau impor file Excel, perbaiki yang salah, lalu unduh XML yang siap diimpor ke Coretax.</p>
 </header>
 <main class="wrap">
@@ -34,7 +38,7 @@
   </ul>
 
   <section class="panel" id="p-buat" role="tabpanel" aria-labelledby="t-buat">
-    <div class="rahasia"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><p><b>Data Anda tidak diunggah ke internet.</b> Excel dan XML dibaca dan dibuat langsung di browser ini. Tidak ada salinan yang tersimpan di server, dan isinya hilang saat halaman ditutup.</p></div>
+    <div class="rahasia"><svg width="26" height="26" aria-hidden="true"><use href="#gembok"/></svg><p><b>Data Anda tidak diunggah ke internet.</b> Excel dan XML dibaca dan dibuat langsung di browser ini. Tidak ada salinan yang tersimpan di server, dan isinya hilang saat halaman ditutup.</p></div>
     <h2>Pilih jenis bukti potong</h2>
     <div class="jenis" id="jenis"></div>
 
@@ -75,16 +79,18 @@
   </section>
 
   <section class="panel" id="p-bpmp" role="tabpanel" aria-labelledby="t-bpmp" hidden>
+    <div class="rahasia"><svg width="26" height="26" aria-hidden="true"><use href="#gembok"/></svg><p><b>Data Anda tidak diunggah ke internet.</b> Excel BPMP dibaca dan disatukan langsung di browser ini. Tidak ada salinan di server, dan isinya hilang saat halaman ditutup.</p></div>
     <h2>Cek BPMP sepanjang tahun</h2>
-    <p class="sub">Kumpulkan BPMP Januari sampai November, lalu lihat NIK mana yang terlewat dan di bulan apa. File hanya dibaca di perangkat Anda.</p>
+    <p class="sub">Kumpulkan BPMP Januari sampai November, lalu lihat NIK mana yang terlewat dan di bulan apa.</p>
     <label class="jatuh" id="jatuh-bpmp"><b>Impor beberapa bulan sekaligus</b><span>Klik, atau seret semua file Excel BPMP ke sini. Bulannya dikenali sendiri.</span><input type="file" id="file-bpmp" accept=".xlsx,.xlsm" multiple class="sembunyi"></label>
-    <ul class="sumber-bpmp"><li><b>Export dari Coretax:</b> eBupot, BPMP, Sudah Terbit, lalu export ke Excel. PPh yang sudah dipotong dan status Pembetulan ikut terbaca. Tab Tidak Valid tidak perlu diexport.</li><li><b>Converter XML dari DJP:</b> file BPMP yang Anda isi. PTKP dan jabatan ikut terbaca.</li></ul>
+    <ul class="sumber-bpmp"><li><b>Export dari Coretax:</b> buka <b>eBupot</b> &gt; <b>Bukti Pemotongan Bulanan Pegawai Tetap</b> &gt; tab Sudah Terbit &gt; <b>export ke Excel</b>. Ulangi untuk setiap masa pajak. PPh dan status Pembetulan ikut terbaca. Tab Tidak Valid tidak perlu diexport.</li><li><b>Converter XML dari DJP:</b> file BPMP yang Anda isi. PTKP dan jabatan ikut terbaca.</li></ul>
     <div class="kotak-bpmp" id="kotak-bpmp"></div>
     <div id="pesan-bpmp" role="status"></div>
     <div id="hasil-bpmp"></div>
   </section>
 
   <section class="panel" id="p-cek" role="tabpanel" aria-labelledby="t-cek" hidden>
+    <div class="rahasia"><svg width="26" height="26" aria-hidden="true"><use href="#gembok"/></svg><p><b>Data Anda tidak diunggah ke internet.</b> XML diperiksa langsung di browser ini. Tidak ada salinan di server, dan isinya hilang saat halaman ditutup.</p></div>
     <h2>Cek XML yang sudah ada</h2>
     <p class="sub">Untuk XML dari converter DJP, aplikasi penggajian, atau hasil suntingan sendiri. Setiap temuan disertai nomor baris seperti di Notepad++.</p>
     <label class="jatuh" id="jatuh-xml"><b>Pilih atau seret file XML ke sini</b><span>BPA1, BPA2, BPMP, atau BP21</span><input type="file" id="file-xml" accept=".xml,text/xml" class="sembunyi"></label>
@@ -92,6 +98,7 @@
   </section>
 
   <section class="panel" id="p-error" role="tabpanel" aria-labelledby="t-error" hidden>
+    <div class="rahasia"><svg width="26" height="26" aria-hidden="true"><use href="#gembok"/></svg><p><b>Data Anda tidak diunggah ke internet.</b> Pesan error, XML, dan Excel dibaca langsung di browser ini. Tidak ada salinan di server, dan isinya hilang saat halaman ditutup.</p></div>
     <h2>Baca error Coretax</h2>
     <p class="sub">Tempel pesan error dari Coretax. Bila XML-nya ikut dimuat, nomor baris XML-nya diterjemahkan menjadi pegawai dan sel di Excel Anda.</p>
     <label class="lab" for="teks-error">1. Pesan error</label>
@@ -105,6 +112,7 @@
   </section>
 
   <section class="panel prosa" id="p-panduan" role="tabpanel" aria-labelledby="t-panduan" hidden>
+    <div class="rahasia"><svg width="26" height="26" aria-hidden="true"><use href="#gembok"/></svg><p><b>Data Anda tidak diunggah ke internet.</b> Buat XML, Cek BPMP, Cek XML, dan Baca error Coretax bekerja di browser Anda sendiri. Yang terhubung ke internet hanya formulir di tab Hubungi saya.</p></div>
     <h2>Panduan singkat</h2>
     <h3>Jenis bukti potong mana yang dipakai?</h3>
     <div class="gulir"><table class="tbl"><thead><tr><th>Jenis</th><th>Untuk siapa</th><th>Kapan dibuat</th><th>Menu impor di Coretax</th></tr></thead><tbody>
@@ -125,7 +133,7 @@
     <p>Seorang pegawai tidak mendapat BPMP dan A1 di masa yang sama. Di masa terakhirnya cukup A1/A2, dan Coretax menolak A1 bila BPMP masa itu sudah ada.</p>
     <h3>Cara mengecek BPMP sepanjang tahun</h3>
     <ol>
-      <li>Di Coretax, buka eBupot, BPMP, Sudah Terbit. Export setiap masa pajak ke Excel.</li>
+      <li>Di Coretax, buka eBupot &gt; Bukti Pemotongan Bulanan Pegawai Tetap &gt; tab Sudah Terbit, lalu export ke Excel untuk setiap masa pajak.</li>
       <li>Impor semua filenya di tab <b>Cek BPMP sepanjang tahun</b>. Data disatukan menurut NIK, dan bulan yang kosong di antara dua bulan yang terisi ditandai Lewat.</li>
       <li>PPh dibagi bruto menunjukkan kelompok TER: <b>A</b> untuk TK/0, TK/1, K/0; <b>B</b> untuk TK/2, TK/3, K/1, K/2; <b>C</b> untuk K/3. Status PTKP di dalam kelompok yang sama tidak bisa dibedakan dari PPh bulanan, jadi pilih sendiri.</li>
       <li>Simpan ke template taxyapper untuk melanjutkan ke BPA1 atau BPA2.</li>
@@ -161,6 +169,7 @@
   </section>
 
   <section class="panel" id="p-hubungi" role="tabpanel" aria-labelledby="t-hubungi" hidden>
+    <div class="rahasia luar"><svg width="26" height="26" aria-hidden="true"><use href="#gembok"/></svg><p><b>Isi formulir di tab ini dikirim lewat internet ke Tally.</b> Data pegawai, Excel, dan XML di tab lain tidak ikut terkirim. Jangan menulis NIK atau gaji di formulir.</p></div>
     <h2>Hubungi saya</h2>
     <div class="kontak">
       <img class="kontak-foto" src="assets/profil.webp" width="180" height="180" alt="Foto profil taxyapper: ilustrasi kartun berkacamata melambaikan tangan dengan balon kata yap!">
@@ -189,7 +198,7 @@
     <p><b>Teks panduan dan penjelasan</b> berlisensi <a class="lis" href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.id" target="_blank" rel="license noopener"><span class="cc">CC BY-NC-ND 4.0</span> Atribusi-NonKomersial-TanpaTurunan</a>. Boleh dibagikan apa adanya dengan menyebut <b>taxyapper (@tax.in.talk)</b> dan alamat situs ini. Tidak boleh dijual, diubah, atau diterbitkan ulang sebagai karya sendiri.</p>
     <p><b>Kode program, tampilan, dan template Excel</b>: hak cipta dilindungi, tidak berlisensi terbuka. Menyalin atau menayangkan ulang situs ini, menjualnya, memakainya untuk melatih atau mengisi model AI, dan mengambil isinya secara otomatis tidak diperkenankan tanpa izin tertulis.</p>
     <p>Converter Excel dan format XML tetap milik Direktorat Jenderal Pajak. Pembaca Excel memakai <a href="assets/xlsx.LICENSE.txt" target="_blank" rel="noopener">SheetJS (Apache 2.0)</a>. Izin lain: <a href="mailto:taxyapper@gmail.com">taxyapper@gmail.com</a>.</p>
-    <p class="ver">Versi 2.2, 23 Desember 2026</p>
+    <p class="ver">Versi 2.3, 23 Desember 2026</p>
   </div>
 </footer>
 
@@ -209,10 +218,10 @@
 
 <noscript><p class="wrap">Halaman ini memerlukan JavaScript.</p></noscript>
 <script src="assets/xlsx.mini.min.js"></script>
-<script src="assets/mesin.js?v=2.2"></script>
-<script src="assets/excel.js?v=2.2"></script>
-<script src="assets/rekap.js?v=2.2"></script>
-<script src="assets/app.js?v=2.2"></script>
-<script src="assets/cekbpmp.js?v=2.2"></script>
+<script src="assets/mesin.js?v=2.3"></script>
+<script src="assets/excel.js?v=2.3"></script>
+<script src="assets/rekap.js?v=2.3"></script>
+<script src="assets/app.js?v=2.3"></script>
+<script src="assets/cekbpmp.js?v=2.3"></script>
 </body>
 </html>

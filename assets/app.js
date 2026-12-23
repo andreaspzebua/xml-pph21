@@ -6,7 +6,7 @@
   const h = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
   const angka = n => Number(n).toLocaleString('id-ID', { maximumFractionDigits:2 });
   const CAP = { e:'Salah', w:'Perlu dicek', i:'Catatan' };
-  const PER = 50, VERSI = '2.2';
+  const PER = 50, VERSI = '2.3';
 
   const S = { jenis:'A1', p:{ tin:'', nitku:'', tahun:'', masa:'', tanggal:'' }, rows:{ A1:[], A2:[], BPMP:[], BP21:[] }, tahunan:null, masa:0, turun:null, hal:0, saring:false, cek:null, buka:-1, berkas:[], ubah:false, xmlAkhir:null, riwayat:[], impor:false, semuaTemuan:false, xmlError:null, xmlCek:null };
   const rows = () => S.rows[S.jenis];
@@ -505,6 +505,11 @@
     $('pesan-excel').innerHTML = '<div class="info w"><p><b>BPMP yang sudah terbit jangan diimpor lagi ke Coretax agar tidak ganda.</b> Halaman ini dibuka di Desember. Klik Salin pegawai dari November, periksa penghasilannya, lalu buat A1.</p></div>'; keTab('buat'); window.scrollTo(0, 0); return true;
   }
   window.Alat = { $, h, angka, bacaBuku, muatCetakan, unduhBlob, bukaSetahun, XLS };
+
+  /* ---------- Log versi: tutup bila mengeklik di luar atau menekan Esc ---------- */
+  const LOG = $('log-versi'); LOG.querySelector('summary').textContent = 'v' + VERSI;
+  document.addEventListener('click', e => { if (LOG.open && !LOG.contains(e.target)) LOG.open = false; });
+  LOG.addEventListener('keydown', e => { if (e.key === 'Escape' && LOG.open) { LOG.open = false; LOG.querySelector('summary').focus(); } });
 
   /* ---------- Seret dan lepas ---------- */
   [['jatuh-excel', terimaExcel], ['jatuh-xml', terimaXml], ['jatuh-bpmp', (...f) => window.CekBpmp.terima(...f)]].forEach(([id, fn]) => { const el = $(id); el.ondragover = e => { e.preventDefault(); el.classList.add('hover'); }; el.ondragleave = () => el.classList.remove('hover'); el.ondrop = e => { e.preventDefault(); el.classList.remove('hover'); fn(...e.dataTransfer.files); }; });

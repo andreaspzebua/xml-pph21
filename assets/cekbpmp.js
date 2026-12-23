@@ -40,7 +40,7 @@
   const teksTer = o => o.gol.length ? o.gol.join(' / ') : o.ptkpTahu ? M.golTer(o.ptkpTahu) : '?';
   const ringkasPtkp = o => o.pilihan.filter(p => !/^HB/.test(p)).join(', ');
   function ketPtkp(o) {
-    if (o.ptkp) { const c = R.cocokkan(o, o.ptkp); return c.beda.length ? `<small class="beda">PPh ${R.rentang(c.beda)} tidak cocok</small>` : c.cocok.length ? `<small class="cocok">✓ cocok dengan PPh ${c.cocok.length} bulan</small>` : `<small>${o.ptkp === o.ptkpTahu ? 'dari converter DJP' : 'belum ada PPh pembanding'}</small>`; }
+    if (o.ptkp) { const c = R.cocokkan(o, o.ptkp); return c.beda.length ? `<small class="beda">PPh ${R.rentang(c.beda)} tidak cocok</small>` : c.cocok.length ? `<small class="cocok">✓ cocok, ${c.cocok.length} bulan</small>` : `<small>${o.ptkp === o.ptkpTahu ? 'dari converter DJP' : 'belum ada PPh pembanding'}</small>`; }
     return `<small>${o.gol.length ? 'Mungkin ' + ringkasPtkp(o) : o.dasar ? 'PPh cocok dengan semua PTKP' : 'Belum bisa dicocokkan'}</small>`;
   }
   const opsiPtkp = o => { const op = p => `<option${p === o.ptkp ? ' selected' : ''}>${p}</option>`, lain = R.PTKP.filter(p => !o.pilihan.includes(p)); return `<option value="">Pilih PTKP</option>${lain.length ? `<optgroup label="Cocok dengan PPh">${o.pilihan.map(op).join('')}</optgroup><optgroup label="Tidak cocok">${lain.map(op).join('')}</optgroup>` : o.pilihan.map(op).join('')}`; };
