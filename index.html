@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;700&family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
 <link href="https://api.fontshare.com/v2/css?f[]=satoshi@500,700,900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/gaya.css?v=1.8">
+<link rel="stylesheet" href="assets/gaya.css?v=1.9">
 </head>
 <body>
 <div class="pita"><div class="wrap"><b>Data tetap di perangkat Anda.</b> File, NIK, dan gaji tidak diunggah ke internet.</div></div>
@@ -40,9 +40,9 @@
     <div class="kotak-excel" id="jatuh-excel">
       <div>
         <h3>Punya banyak pegawai? Pakai Excel</h3>
-        <p>Unduh salah satu template, isi, lalu impor di sini. Kedua versi bisa dibaca, begitu juga hasil export SPT Masa PPh 21 dari Coretax.</p>
+        <p>Unduh salah satu template, isi, lalu impor di sini. Isinya langsung dicek, bisa diperbaiki di sini, lalu dijadikan XML atau disimpan ke Excel versi mana pun. Beberapa file bisa dipilih sekaligus. Hasil export SPT Masa PPh 21 juga terbaca.</p>
       </div>
-      <div class="aksi impor"><label class="btn">Impor file Excel<input type="file" id="file-excel" accept=".xlsx,.xlsm" class="sembunyi" aria-describedby="ket-impor"></label><small id="ket-impor">Excel versi taxyapper atau versi pajak.go.id</small></div>
+      <div class="aksi impor"><label class="btn">Impor file Excel<input type="file" id="file-excel" accept=".xlsx,.xlsm" multiple class="sembunyi" aria-describedby="ket-impor"></label><small id="ket-impor">Excel versi taxyapper atau versi pajak.go.id</small></div>
       <div class="versi">
         <section>
           <h4>Unduh template versi taxyapper</h4>
@@ -59,7 +59,9 @@
     </div>
     <div id="pesan-excel" role="status"></div>
 
+    <div class="masa" id="hasil-impor" hidden></div>
     <div class="masa" id="masa-setahun" hidden></div>
+    <div class="masa" id="keluaran" hidden></div>
 
     <h3 class="bagian">Data pemotong</h3>
     <div class="form" id="form-pemotong"></div>
@@ -169,7 +171,7 @@
     <p><b>Teks panduan dan penjelasan</b> berlisensi <a class="lis" href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.id" target="_blank" rel="license noopener"><span class="cc">CC BY-NC-ND 4.0</span> Atribusi-NonKomersial-TanpaTurunan</a>. Boleh dibagikan apa adanya dengan menyebut <b>taxyapper (@tax.in.talk)</b> dan alamat situs ini. Tidak boleh dijual, diubah, atau diterbitkan ulang sebagai karya sendiri.</p>
     <p><b>Kode program, tampilan, dan template Excel</b>: hak cipta dilindungi, tidak berlisensi terbuka. Menyalin atau menayangkan ulang situs ini, menjualnya, memakainya untuk melatih atau mengisi model AI, dan mengambil isinya secara otomatis tidak diperkenankan tanpa izin tertulis.</p>
     <p>Converter Excel dan format XML tetap milik Direktorat Jenderal Pajak. Pembaca Excel memakai <a href="assets/xlsx.LICENSE.txt" target="_blank" rel="noopener">SheetJS (Apache 2.0)</a>. Izin lain: <a href="mailto:taxyapper@gmail.com">taxyapper@gmail.com</a>.</p>
-    <p class="ver">Versi 1.8, 22 Desember 2026</p>
+    <p class="ver">Versi 1.9, 23 Desember 2026</p>
   </div>
 </footer>
 
@@ -189,8 +191,8 @@
 
 <noscript><p class="wrap">Halaman ini memerlukan JavaScript.</p></noscript>
 <script src="assets/xlsx.mini.min.js"></script>
-<script src="assets/mesin.js?v=1.8"></script>
-<script src="assets/excel.js?v=1.8"></script>
-<script src="assets/app.js?v=1.8"></script>
+<script src="assets/mesin.js?v=1.9"></script>
+<script src="assets/excel.js?v=1.9"></script>
+<script src="assets/app.js?v=1.9"></script>
 </body>
 </html>

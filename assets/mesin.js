@@ -626,20 +626,24 @@
         const o = {}, w = a || {}, d = n ? per[n] || {} : tunggal ? { 12:[tunggal] } : {}, bl = Object.keys(d).map(Number), cek = [], add = (f, mm, ss) => cek.push({ lv:'w', f, m:mm, s:ss, fix:null });
         JENIS[k].fields.forEach(f => { o[f.x] = w[f.x] || ''; });
         const mulai = bulanSah(w.TaxPeriodMonthStart) ? +w.TaxPeriodMonthStart : bl[0] || 0, akhir = bulanTerakhir(w) || m, dalam = bl.filter(i => i >= mulai && i <= akhir), semua = dalam.flatMap(i => d[i]), pertama = semua[0], ujung = semua[semua.length - 1];
-        const isi = (x, v) => { if (kosong(o[x]) && x in o && !kosong(v)) o[x] = v; };
+        let sebagian = false; const isi = (x, v) => { if (kosong(o[x]) && x in o && !kosong(v)) o[x] = v; };
         if (kosong(w.TaxPeriodMonthEnd)) o.TaxPeriodMonthEnd = '12'; if (mulai) isi('TaxPeriodMonthStart', String(mulai));
         if (ujung) {
           isi('CounterpartTin', ujung.CounterpartTin); isi('TaxExemptOpt', (semua.find(r => !kosong(r.StatusTaxExemption)) || {}).StatusTaxExemption);
           const balik = semua.slice().reverse(), akhirnya = x => (balik.find(r => !kosong(r[x])) || {})[x]; isi('_nama', akhirnya('_nama')); isi('CounterpartPosition', akhirnya('Position')); ['CounterpartOpt', 'CounterpartPassport', 'TaxObjectCode', 'TaxCertificate', 'IDPlaceOfBusinessActivity'].forEach(x => isi(x, akhirnya(x)));
           if (akhir === 12) isi('WithholdingDate', (d[12] || [{}])[0].WithholdingDate);
-          const beda = []; T.komponen.concat(T.kurang).forEach(x => { const salah = semua.find(r => isNaN(+(r[x] || 0))), j = +semua.reduce((z, r) => z + (+r[x] || 0), 0).toFixed(2); if (!kosong(w[x])) { if (Math.abs(+w[x] - j) >= 1) beda.push(JENIS[k].f[x].l.replace(/ \(.*/, '')); } else o[x] = salah ? salah[x] : String(j); });
-          if (beda.length) add('SalaryPensionJhtTht', beda.join(', ') + ' diketik sendiri dan berbeda dengan jumlah tab bulanan.', 'Kosongkan selnya atau salin rumus dari baris lain bila ingin mengikuti tab bulanan. Abaikan bila memang disengaja.');
-          const bolong = []; for (let i = mulai; i <= akhir; i++) if (!dalam.includes(i)) bolong.push(i); if (bolong.length && T.komponen.every(x => kosong(w[x]))) add('SalaryPensionJhtTht', 'Pegawai ini tidak ada di ' + daftarBulan(bolong) + '.', 'Bila bulan itu ada penghasilannya, isi dulu di tab bulannya agar jumlah setahun tidak kurang.');
+          const diketik = T.komponen.some(x => !kosong(w[x])), jml = q => +q.toFixed(2), bulanan = jml(semua.reduce((z, r) => z + (+jumlahkan(k, r) || 0), 0));
+          T.komponen.concat(T.kurang).forEach(x => { if (!kosong(w[x])) return; const salah = semua.find(r => isNaN(+(r[x] || 0))); if (diketik && T.komponen.includes(x) && !semua.some(r => !kosong(r[x]))) return; o[x] = salah ? salah[x] : String(jml(semua.reduce((z, r) => z + (+r[x] || 0), 0))); });
+          const bolong = []; for (let i = mulai; i <= akhir; i++) if (!dalam.includes(i)) bolong.push(i);
+          if (!diketik && bolong.length) add('SalaryPensionJhtTht', 'Pegawai ini tidak ada di ' + daftarBulan(bolong) + '.', 'Bila bulan itu ada penghasilannya, isi dulu di tab bulannya agar jumlah setahun tidak kurang.');
+          // Dibandingkan jumlah brutonya saja: BPMP dari converter DJP tidak merinci komponen
+          const setahun = jml(T.komponen.reduce((z, x) => z + (+o[x] || 0), 0)); sebagian = diketik && bolong.some(i => i < akhir);
+          if (diketik && (bolong.length ? setahun < bulanan - 1 : Math.abs(setahun - bulanan) >= 1)) add('SalaryPensionJhtTht', 'Bruto setahun yang diketik sendiri ' + rp(setahun) + (bolong.length ? ' lebih kecil dari' : ' berbeda dengan') + ' jumlah bruto bulanannya ' + rp(bulanan) + '.', 'Cocokkan angkanya. Di template taxyapper, salin rumus dari baris lain bila ingin mengikuti tab bulanan.');
         }
         const luar = bl.filter(i => i < mulai || i > akhir); if (luar.length) add('TaxPeriodMonthEnd', 'Ada penghasilan di ' + daftarBulan(luar) + ', di luar masa kerjanya.', 'Masa kerjanya ' + (BULAN[mulai - 1] || '?') + ' sampai ' + BULAN[akhir - 1] + '. Angka itu tidak ikut dihitung.');
         if (o.GrossUpOpt === 'Yes' && +o.IncomeTaxBenefit > 0 && kosong(w.IncomeTaxBenefit)) add('IncomeTaxBenefit', 'Tunjangan PPh dari tab bulanan diabaikan Coretax karena PPh-nya digross-up.', 'Coretax menghitung sendiri tunjangan PPh setahun.');
-        let lalu = 0, tahu = false; for (let i = 1; i < akhir; i++) { if (!kosong(w[P(i)])) { lalu += +w[P(i)] || 0; tahu = true; } else (dalam.includes(i) ? d[i] : []).forEach(r => { const z = pphBulan(lengkapi('BPMP', Object.assign({}, r, { Gross:jumlahkan(k, r) })), r._pph); if (z !== null) { lalu += z; tahu = true; } }); }
-        o._lalu = !kosong(w._lalu) ? w._lalu : tahu || (ujung && mulai === akhir) ? String(lalu) : '';
+        let lalu = 0, tahu = false;  for (let i = 1; i < akhir; i++) { if (!kosong(w[P(i)])) { lalu += +w[P(i)] || 0; tahu = true; } else (dalam.includes(i) ? d[i] : []).forEach(r => { const z = pphBulan(lengkapi('BPMP', Object.assign({}, r, { Gross:jumlahkan(k, r) })), r._pph); if (z !== null) { lalu += z; tahu = true; } }); }
+        o._lalu = !kosong(w._lalu) ? w._lalu : sebagian ? '' : tahu || (ujung && mulai === akhir) ? String(lalu) : '';
         o._cek = cek.length ? cek : null; o._cekUntuk = o.SalaryPensionJhtTht + '|' + o.TaxPeriodMonthStart + '|' + o.TaxPeriodMonthEnd;
         const hl = Object.assign({}, w._hilang); if (!a && ujung && ujung._hilang && ujung._hilang.CounterpartTin) hl.CounterpartTin = true; if (Object.keys(hl).length) o._hilang = hl;
         o._turun = Object.assign({}, o); o._induk = a; o._jenisInduk = k; o._asal = a ? a._asal : ujung && ujung._asal && Object.assign({}, ujung._asal, { kolom:Object.assign({}, ujung._asal.kolom, { TaxExemptOpt:ujung._asal.kolom.StatusTaxExemption, CounterpartPosition:ujung._asal.kolom.Position }) });
@@ -666,6 +670,17 @@
     (rows.BPMP || []).forEach(r => { const o = ambil(r, TAHUNAN[k].bulan), m = +r.TaxPeriodMonth || +p.masa; if (!t.bulan[m]) return; if (o.TaxCertificate !== 'ETC') delete o.Rate; o.SalaryPensionJhtTht = r.Gross || ''; o.Gross = r.Gross || ''; if (o._hilang && o._hilang.Gross) o._hilang.SalaryPensionJhtTht = true; t.bulan[m].push(o); peta.set(r, o); });
     (rows[k] || []).forEach(r => { const o = ambil(r, TAHUNAN[k].akhir); t.akhir.push(o); peta.set(r, o); });
     return { data:t, peta };
+  }
+  /* BPMP beberapa bulan, atau BPMP bersama A1/A2, disatukan menjadi data setahun. null bila masanya tidak lengkap atau tahunnya bercampur. */
+  function satukanSetahun(rows, p) {
+    const bp = rows.BPMP || [], a = (rows.A1 || []).concat(rows.A2 || []), bulan = new Set(bp.map(r => +r.TaxPeriodMonth || +p.masa)), tahun = new Set(bp.concat(a).map(r => String(r.TaxPeriodYear || p.tahun || '')));
+    if (!bp.length || ![...bulan].every(m => m >= 1 && m <= 12) || tahun.size !== 1 || !/^\d{4}$/.test([...tahun][0]) || (bulan.size < 2 && !a.length)) return null;
+    const pns = new Set((rows.A2 || []).map(r => r.CounterpartTin)), semuaPns = pns.size && !(rows.A1 || []).length, t = {};
+    ['A1', 'A2'].forEach(k => {
+      const b = bp.filter(r => (semuaPns || pns.has(r.CounterpartTin)) === (k === 'A2')); if (!b.length && !(rows[k] || []).length) return;
+      const { data, peta } = keSetahun({ BPMP:b, [k]:rows[k] }, p, k); t[k] = data; peta.forEach((o, r) => { if (r._asal) o._asal = Object.assign({}, r._asal, { kolom:Object.assign({ SalaryPensionJhtTht:r._asal.kolom.Gross }, r._asal.kolom) }); });
+    });
+    return { tahunan:t, tahun:[...tahun][0] };
   }
   /* Salin daftar pegawai dan penghasilannya dari bulan sebelumnya ke bulan yang masih kosong. Yang sudah berhenti tidak ikut. */
   function salinBulan(tahunan, dari, ke) {
@@ -806,5 +821,5 @@
     return { arti:spesifik, lokasi, kolom, temuan };
   }
 
-  return { JENIS, TAHUNAN, TAB_BULAN, PTKP_RP, turunkan, serap, keSetahun, salinBulan, jumlahMasa, jumlahkan, tahunBaru, pphBulan, pphSetahun, akhirBulan, BULAN, TER, OBJEK21, KAMUS_ERROR, normal, lengkapi, periksa, periksaSemua, buatXml, barisXml, bacaXml, bacaExcel, bacaError, pasangExcel, LETAK_DJP, hurufKolom, tarifRumus, lepasTarif, golCocok, tarifTer, golTer, labelPilih, kosong, isoSah, namaKolom:semuaNama };
+  return { JENIS, TAHUNAN, TAB_BULAN, PTKP_RP, turunkan, serap, keSetahun, satukanSetahun, salinBulan, jumlahMasa, jumlahkan, tahunBaru, pphBulan, pphSetahun, akhirBulan, BULAN, TER, OBJEK21, KAMUS_ERROR, normal, lengkapi, periksa, periksaSemua, buatXml, barisXml, bacaXml, bacaExcel, bacaError, pasangExcel, LETAK_DJP, hurufKolom, tarifRumus, lepasTarif, golCocok, tarifTer, golTer, labelPilih, kosong, isoSah, namaKolom:semuaNama };
 });
