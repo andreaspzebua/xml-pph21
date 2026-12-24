@@ -51,6 +51,6 @@ for f in djp:
     jenis = ISI[jalur[0][0]]
     kolom = {x: huruf(nomor(kiri) + i) for i, (_, x) in enumerate(jalur)}
     tulis(jenis, bersihkan(isi, int(atas) + 1), {'tin': re.search(r' r="([A-Z]+\d+)"', satu)[1], 'awal': int(atas) + 1, 'kolom': kolom})
-for nama, berkas in (('tetap', 'Template-Pegawai-Tetap'), ('pns', 'Template-PNS-TNI-Polri'), ('lain', 'Template-Selain-Pegawai-Tetap')):
+for nama, berkas in (('tetap', 'Template-Pegawai-Tetap'), ('pns', 'Template-PNS-TNI-Polri'), ('lain', 'Template-Selain-Pegawai-Tetap'), ('instansi', 'Template-Pegawai-pada-Instansi-Pemerintah')):
     isi = baca(f'{templat}/{berkas}.xlsx')
     tulis(nama, isi, {'lembar': re.findall(r'<sheet [^>]*?name="([^"]*)"', isi['xl/workbook.xml'].decode('utf-8'))})

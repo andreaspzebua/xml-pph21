@@ -87,7 +87,7 @@ dialog{border:2px solid var(--tinta);border-radius:var(--r);padding:0;width:min(
 dialog::backdrop{background:rgba(14,60,57,.55)}
 dialog form{display:flex;flex-direction:column;max-height:calc(100dvh - 24px)}
 dialog header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 20px;border-bottom:2px solid var(--tinta)}dialog header h2{font-size:1.25rem}
-#dlg-isi{overflow-y:auto;padding:4px 20px 20px}#dlg-isi h3{font-size:1.02rem;margin:20px 0 9px;padding-bottom:4px;border-bottom:1.5px solid var(--garis)}
+#dlg-isi,.dlg-isi{overflow-y:auto;padding:4px 20px 20px}#dlg-isi h3,.dlg-isi h3{font-size:1.02rem;margin:20px 0 9px;padding-bottom:4px;border-bottom:1.5px solid var(--garis)}
 .tutup{border:0;background:none;font-size:1.3rem;min-width:40px;min-height:40px}
 .dlg-kaki{display:flex;gap:8px;flex-wrap:wrap;padding:11px 20px;border-top:2px solid var(--garis);background:var(--kertas)}.dlg-kaki .kanan{flex:1}
 .oto{font:700 .72rem var(--teks);background:var(--ok2);color:var(--ok);border-radius:6px;padding:1px 6px;margin-left:4px;white-space:nowrap}
@@ -149,5 +149,12 @@ dialog header{display:flex;justify-content:space-between;align-items:center;gap:
 .rekap{font-size:.84rem}.rekap th,.rekap td{padding:6px 4px}.rekap.lebar .ter small,.rekap .ter small{text-align:left}.rekap thead th:last-child{text-align:right}.rekap tbody .ter{min-width:136px}
 .judul{display:flex;align-items:flex-start;gap:12px}.log{position:relative;margin-top:14px;flex:none}.log summary{list-style:none;cursor:pointer;font:700 .85rem/1.4 var(--kode);background:var(--stabilo);border:1.5px solid var(--tinta);border-radius:99px;padding:2px 11px}.log summary::-webkit-details-marker{display:none}.log summary:hover{background:#fff}
 .log>div{position:absolute;top:calc(100% + 8px);left:0;z-index:20;width:430px;max-height:60vh;overflow-y:auto;background:#fff;border:2px solid var(--tinta);border-radius:var(--r);box-shadow:5px 5px 0 var(--tinta);padding:14px 16px;font-size:.92rem;line-height:1.4}.log dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:9px 0 0}.log dt{font:700 .88rem/1.55 var(--kode)}.log dd{margin:0}
-.rahasia.luar{background:var(--w2);color:#5A4000}
 .rekap tbody .ter{min-width:126px}.rekap .ter small{width:122px}
+/* Tab Instansi pemerintah: warna merah bata untuk non-DTP dan hijau untuk DTP, sama dengan templatenya */
+.alih{margin:12px 0 0;font-size:.95rem}.tautan{background:none;border:0;padding:0;font-weight:700;text-decoration:underline;text-decoration-color:var(--koral);text-decoration-thickness:2px;text-underline-offset:3px}
+.tbl.ip th.non,.tbl.ip th.dtp{color:#fff;text-align:center;border-radius:8px 8px 0 0;border-bottom:0;font-size:.9rem;padding:5px 9px}.tbl.ip th.non{background:#A84E31}.tbl.ip th.dtp{background:#3F7765}.tbl.ip small{display:block;color:var(--tinta-2);font-size:.84rem}.tbl.ip .ket{max-width:24ch}.tbl.ip th.angka{white-space:normal}.tbl.ip .lb{color:#8E1D16}.tbl.ip .kb{color:var(--ok)}
+.angka-bpmp.ip3{grid-template-columns:repeat(3,1fr)}#ip-akhir>.aksi{margin-top:12px}#ip-tunggu select{border:2px solid #9DB5B2;border-radius:10px;padding:6px 8px;background:#fff}#ip-tunggu .aksi{margin-top:12px}
+.dlg-isi h3.non{border-bottom-color:#A84E31}.dlg-isi h3.dtp{border-bottom-color:#3F7765}.dlg-isi h3.judul-sumber{font-size:1.15rem;border-bottom:0;margin-bottom:-10px}.dlg-isi details{margin-top:20px;border:2px dashed #9DB5B2;border-radius:12px;padding:10px 14px}.dlg-isi summary,.aturan summary{font-weight:700;cursor:pointer}.dlg-isi .hitung{margin-top:20px;max-width:560px}
+.aturan{margin-top:24px;border:1.5px solid var(--garis);border-radius:12px;padding:12px 16px}.aturan ul{margin:10px 0 0;padding-left:1.2em}.aturan li{margin-bottom:.45em}
+.hitung tbody th{border-bottom:1.5px solid var(--garis);font-family:var(--teks);font-weight:400}
+#dlg-ip input:disabled{background:#C9D1CF;border-color:#B4BFBC;color:#5F6E6B;cursor:not-allowed}

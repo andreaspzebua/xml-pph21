@@ -23,7 +23,7 @@
   function susun(berkas) {
     const semua = [], tin = new Set(), nitku = new Set(), abai = [], info = { batal:0, ganda:0, bukanTetap:0, tanpaMasa:0 };
     for (const { nama, d } of berkas) {
-      if (d.tahunan) return { salah:nama + ' adalah template taxyapper. Buka file itu lewat Impor file Excel di tab Buat XML. Di sini cukup export eBupot atau converter BPMP dari DJP.' };
+      if (d.tahunan) return { salah:nama + ' adalah template taxyapper. Buka file itu lewat Impor file Excel di tab XML Swasta dan BP21. Di sini cukup export eBupot atau converter BPMP dari DJP.' };
       if (d.info.some(q => q.spt)) return { salah:nama + ' adalah export dari SPT Masa, yang tidak memuat bulan pajaknya. Pakai export dari menu eBupot, BPMP, Sudah Terbit.' };
       const ebupot = d.info.some(q => q.ebupot), bp = d.hasil.BPMP || []; d.info.forEach(q => { info.batal += q.batal || 0; info.bukanTetap += q.bukanTetap || 0; });
       if (!bp.length) { abai.push(nama); continue; }
@@ -72,7 +72,7 @@
     if (o.sesudah.length) add('w', `BPMP terakhir di ${M.BULAN[akhir - 1]}. Wajar bila sudah berhenti, karena bulan terakhirnya memakai BPA1/BPA2. Bila masih bekerja, BPMP ${rentang(o.sesudah)} terlewat.`);
     const koreksi = o.ganda.filter(m => o.sel[m].isi.some(z => z.koreksi) && o.sel[m].isi.some(z => !z.koreksi)), dobel = o.ganda.filter(m => !koreksi.includes(m));
     if (koreksi.length) add('w', `Di ${rentang(koreksi)} ada BPMP Normal dan BPMP Pembetulan dengan nomor berbeda, dan keduanya terhitung. Cek di Coretax apakah yang Normal masih berlaku.`);
-    if (dobel.length) add('w', `Ada lebih dari satu BPMP di ${rentang(dobel)}. Pastikan bukan bukti potong ganda.`);
+    if (dobel.length) add('w', `Ada lebih dari satu BPMP di ${rentang(dobel)}. Pastikan bukan bukti potong ganda. Wajar bila ini pegawai instansi pemerintah yang punya BPMP DTP dan BPMP non-DTP.`);
     if (o.sel[12]) add('w', 'Ada BPMP Desember. Masa terakhir seharusnya memakai BPA1/BPA2.');
     tebakTer(o, ada, [...ptkp], add);
     o.tingkat = o.catatan.some(c => c.lv === 'e') ? 0 : o.catatan.length ? 1 : 2; return o;

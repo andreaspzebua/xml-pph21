@@ -417,7 +417,7 @@
         if (g.length && g.length < 3 && !pt && q) q.s = 'Tidak tercantum di export SPT Masa. Tarifnya di sana ' + r._spt.tarif.replace('.', ',') + '%, jadi kemungkinannya: ' + pilihan + '.';
         else if (g.length && pt && golTer(pt) && !g.includes(golTer(pt))) a.push({ lv:'w', f:'StatusTaxExemption', m:'PTKP ' + pt + ' tidak cocok dengan tarif di SPT Masa.', s:'Dengan bruto yang sama, tarif di SPT Masa ' + r._spt.tarif.replace('.', ',') + '%. Tarif itu untuk PTKP: ' + pilihan + '.', fix:null });
       }
-      const kd = [v.CounterpartTin || v.CounterpartPassport, v.TaxPeriodYear, v.TaxPeriodMonth || v.TaxPeriodMonthStart + '-' + v.TaxPeriodMonthEnd, v.TaxObjectCode, v.DocumentNumber || '', jenis === 'BP21' ? v.Gross + v.WithholdingDate : ''].join('|');
+      const kd = [v.CounterpartTin || v.CounterpartPassport, v.TaxPeriodYear, v.TaxPeriodMonth || v.TaxPeriodMonthStart + '-' + v.TaxPeriodMonthEnd, v.TaxObjectCode, v.DocumentNumber || '', jenis === 'BP21' ? v.Gross + v.WithholdingDate : '', r._bagian || ''].join('|');
       if (v.CounterpartTin && v.CounterpartTin !== NIK_SEMENTARA) { if (kd in lihat) a.push({ lv:'w', f:'CounterpartTin', m:'Data ganda dengan pegawai nomor ' + (lihat[kd] + 1) + ' (NIK, masa, dan kode objek sama).', s:'Hapus salah satunya agar bukti potong tidak terbit dua kali.', fix:null }); else lihat[kd] = i; }
       hasil.push(a);
     });
@@ -697,10 +697,12 @@
     (rows[k] || []).forEach(r => { const o = ambil(r, TAHUNAN[k].akhir); t.akhir.push(o); peta.set(r, o); });
     return { data:t, peta };
   }
+  /* longgar: BPMP satu bulan saja atau BPA1 saja juga diterima. */
   /* BPMP beberapa bulan, atau BPMP bersama A1/A2, disatukan menjadi data setahun. null bila masanya tidak lengkap atau tahunnya bercampur. */
-  function satukanSetahun(rows, p) {
+  function satukanSetahun(rows, p, longgar) {
     const bp = rows.BPMP || [], a = (rows.A1 || []).concat(rows.A2 || []), bulan = new Set(bp.map(r => +r.TaxPeriodMonth || +p.masa)), tahun = new Set(bp.concat(a).map(r => String(r.TaxPeriodYear || p.tahun || '')));
-    if (!bp.length || ![...bulan].every(m => m >= 1 && m <= 12) || tahun.size !== 1 || !/^\d{4}$/.test([...tahun][0]) || (bulan.size < 2 && !a.length)) return null;
+    if (longgar && !bp.length && !a.every(r => bulanSah(r.TaxPeriodMonthEnd))) return null;
+    if ((!bp.length && !(longgar && a.length)) || ![...bulan].every(m => m >= 1 && m <= 12) || tahun.size !== 1 || !/^\d{4}$/.test([...tahun][0]) || (!longgar && bulan.size < 2 && !a.length)) return null;
     const pns = new Set((rows.A2 || []).map(r => r.CounterpartTin)), semuaPns = pns.size && !(rows.A1 || []).length, t = {};
     ['A1', 'A2'].forEach(k => {
       const b = bp.filter(r => (semuaPns || pns.has(r.CounterpartTin)) === (k === 'A2')); if (!b.length && !(rows[k] || []).length) return;
@@ -744,6 +746,7 @@
       if (c.t === 'n' && k === 'tin' && p.tin.length === 16 && /0$/.test(p.tin)) p.hilangTin = true;
       if (c.t === 'n' && k === 'nitku') delete p.nitku;
     };
+    if (wb.SheetNames.includes('Hitung DTP')) return { p, hasil, info:[{ instansi:true, jumlah:1 }], tahunan:null }; // template instansi pemerintah, dibaca instansi.js
     wb.SheetNames.forEach(sn => {
       const ws = wb.Sheets[sn]; if (!ws || !ws['!ref'] || /^(contoh|kamus|keterangan|ref)/i.test(sn.trim())) return;
       const rg = XLSX.utils.decode_range(ws['!ref']), sel = (r, c) => ws[XLSX.utils.encode_cell({ r, c })];
@@ -848,5 +851,5 @@
     return { arti:spesifik, lokasi, kolom, temuan };
   }
 
-  return { JENIS, TAHUNAN, TAB_BULAN, PTKP_RP, turunkan, serap, keSetahun, satukanSetahun, salinBulan, jumlahMasa, jumlahkan, tahunBaru, pphBulan, pphSetahun, akhirBulan, BULAN, TER, OBJEK21, KAMUS_ERROR, normal, lengkapi, periksa, periksaSemua, buatXml, barisXml, bacaXml, bacaExcel, bacaError, pasangExcel, LETAK_DJP, hurufKolom, tarifRumus, lepasTarif, golCocok, tarifTer, golTer, labelPilih, kosong, isoSah, namaKolom:semuaNama };
+  return { kunci, ambilSel, pasal17, OBJ_TETAP, JENIS, TAHUNAN, TAB_BULAN, PTKP_RP, turunkan, serap, keSetahun, satukanSetahun, salinBulan, jumlahMasa, jumlahkan, tahunBaru, pphBulan, pphSetahun, akhirBulan, BULAN, TER, OBJEK21, KAMUS_ERROR, normal, lengkapi, periksa, periksaSemua, buatXml, barisXml, bacaXml, bacaExcel, bacaError, pasangExcel, LETAK_DJP, hurufKolom, tarifRumus, lepasTarif, golCocok, tarifTer, golTer, labelPilih, kosong, isoSah, namaKolom:semuaNama };
 });

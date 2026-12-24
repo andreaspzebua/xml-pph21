@@ -19,10 +19,11 @@ Jangan mengunggah Excel atau XML berisi data pegawai ke repositori.
 | `assets/app.js`, `assets/gaya.css` | Tampilan |
 | `assets/excel.js`, `assets/cetakan/` | Tombol Simpan ke Excel: menulis data ke template kita atau converter DJP |
 | `assets/hitung.js` | Penghitung kunjungan GoatCounter; hanya aktif di domain resmi dan tidak membaca data pegawai |
-| `assets/rekap.js`, `assets/cekbpmp.js` | Tab Cek BPMP sepanjang tahun: menyatukan export eBupot dan converter DJP per NIK, mencari bulan terlewat, mencocokkan TER |
+| `assets/rekap.js`, `assets/cekbpmp.js` | Tab Cek BPMP Setahun: menyatukan export eBupot dan converter DJP per NIK, mencari bulan terlewat, mencocokkan TER |
 | `assets/xlsx.mini.min.js` | Pembaca Excel SheetJS 0.20.3 (lisensi Apache 2.0) |
 | `template/Template-Pegawai-Tetap.xlsx` | Template setahun: tab BPMP per bulan dan tab BPA1 yang menjumlahkannya per NIK |
-| `template/Template-PNS-TNI-Polri.xlsx` | Sama, dengan komponen penghasilan A2 dan tab BPA2 |
+| `template/Template-Pegawai-pada-Instansi-Pemerintah.xlsx` | Template setahun untuk ASN, TNI, Polri, dan pejabat negara: DTP dan non-DTP, tab Hitung DTP, BPA1, BPA2 |
+| `template/Template-PNS-TNI-Polri.xlsx` | Template lama, tidak ditawarkan lagi. Yang sudah diisi tetap bisa diimpor |
 | `template/Template-Selain-Pegawai-Tetap.xlsx` | Template BP21 |
 | `sumber/definisi.js`, `sumber/buat-template.py` | Membuat ulang template bila kolom berubah |
 | `sumber/buat-cetakan.py` | Memperbarui `assets/cetakan/`; jalankan setiap template berubah atau DJP menerbitkan converter baru |

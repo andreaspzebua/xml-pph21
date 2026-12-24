@@ -1,5 +1,5 @@
 /* © 2026 Andreas Zebua (taxyapper). Hak cipta dilindungi, lihat LICENSE.md. */
-/* Tampilan tab Cek BPMP sepanjang tahun. Hitungannya ada di rekap.js. */
+/* Tampilan tab Cek BPMP Setahun. Hitungannya ada di rekap.js. */
 (function () {
   'use strict';
   const M = window.Mesin, R = window.Rekap, { $, h, angka, bacaBuku, muatCetakan, unduhBlob, bukaSetahun, XLS } = window.Alat, PER = 50;
@@ -56,7 +56,7 @@
       <div id="tabel-bpmp"></div>
       <p class="kunci-bpmp"><span class="ada">✓</span> ada <span class="lewat">Lewat</span> kosong di antara dua bulan yang terisi <span class="tepi">?</span> kosong sebelum BPMP pertama atau sesudah BPMP terakhir <span class="dua">2×</span> lebih dari satu BPMP</p>
       <div class="unduh"><h3>Simpan ke Excel versi taxyapper</h3><p>Setiap BPMP masuk ke tab bulannya: nama, NIK, PTKP, jabatan, bruto, dan PPh. Bruto masuk ke kolom Gaji karena BPMP tidak merincinya.</p><div id="lengkapi-bpmp"></div>
-        <div class="aksi"><button type="button" class="btn" data-simpan="A1">Simpan, pegawai tetap</button><button type="button" class="btn sekunder" data-simpan="A2">Simpan, PNS/TNI/Polri</button><button type="button" class="btn sekunder" data-lanjut="1">Lanjutkan di tab Buat XML</button></div><div id="pesan-simpan-bpmp" role="status"></div></div>`;
+        <div class="aksi"><button type="button" class="btn" data-simpan="A1">Simpan, pegawai tetap</button><button type="button" class="btn sekunder" data-simpan="A2">Simpan, PNS/TNI/Polri</button><button type="button" class="btn sekunder" data-lanjut="1">Lanjutkan di tab XML Swasta dan BP21</button></div><div id="pesan-simpan-bpmp" role="status"></div></div>`;
     gambarTabel(); gambarLengkapi();
   }
   function gambarTabel() {
@@ -78,10 +78,10 @@
   async function simpan(k) {
     const P = $('pesan-simpan-bpmp'), r = C.rekap; P.innerHTML = '<div class="info">Menyiapkan Excel...</div>';
     try {
-      const c = await muatCetakan(k === 'A1' ? 'tetap' : 'pns'); await new Promise(z => setTimeout(z, 30));
-      const nama = `${k === 'A1' ? 'Pegawai-Tetap' : 'PNS-TNI-Polri'}_${r.p.tin || 'draf'}${r.p.tahun ? '_' + r.p.tahun : ''}.xlsx`, url = unduhBlob(window.TulisExcel.templat(XLSX, c, window.TulisExcel.lembarSetahun(k, R.keTemplate(r, k, C.jabatan)), pokok()).isi, nama, XLS); setTimeout(() => URL.revokeObjectURL(url), 6e4);
+      const c = await muatCetakan(k === 'A1' ? 'tetap' : 'instansi'); await new Promise(z => setTimeout(z, 30));
+      const nama = `${k === 'A1' ? 'Pegawai-Tetap' : 'Pegawai-pada-Instansi-Pemerintah'}_${r.p.tin || 'draf'}${r.p.tahun ? '_' + r.p.tahun : ''}.xlsx`, url = unduhBlob(window.TulisExcel.templat(XLSX, c, k === 'A1' ? window.TulisExcel.lembarSetahun(k, R.keTemplate(r, k, C.jabatan)) : window.Instansi.lembar(window.Instansi.dariPns(R.keTemplate(r, k, C.jabatan), pokok())), pokok()).isi, nama, XLS); setTimeout(() => URL.revokeObjectURL(url), 6e4);
       const belum = r.orang.filter(o => !o.ptkp).length, jab = C.jabatan ? 0 : r.orang.filter(o => !o.jabatan).length;
-      P.innerHTML = `<div class="info ok"><p><b>${h(nama)} sudah diunduh.</b> ${r.orang.reduce((t, o) => t + o.n, 0)} BPMP tersimpan.${belum ? ` PTKP ${belum} pegawai masih kosong.` : ''}${jab ? ` Jabatan ${jab} pegawai masih kosong.` : ''} Isi tab Desember dan tab BPA, lalu impor di tab Buat XML.</p></div>`;
+      P.innerHTML = `<div class="info ok"><p><b>${h(nama)} sudah diunduh.</b> ${r.orang.reduce((t, o) => t + o.n, 0)} BPMP tersimpan.${belum ? ` PTKP ${belum} pegawai masih kosong.` : ''}${jab ? ` Jabatan ${jab} pegawai masih kosong.` : ''} ${k === 'A1' ? 'Isi tab Desember dan tab BPA' : 'Semua penghasilan masuk ke bagian DTP dengan status PNS, jadi pilih Campur dan pindahkan angkanya bila ada yang non-DTP. Setelah itu isi tab Desember'}, lalu impor di tab ${k === 'A1' ? 'XML Swasta dan BP21' : 'XML Instansi Pemerintah'}.</p></div>`;
     } catch (e) { console.error(e); P.innerHTML = '<div class="info e">Excel gagal dibuat. Muat ulang halaman ini, lalu coba lagi.</div>'; }
   }
   const pokok = () => Object.assign({ masa:'', tanggal:'' }, C.rekap.p);

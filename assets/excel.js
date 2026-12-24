@@ -44,7 +44,8 @@
   function templat(XLSX, cetakan, lembar, p) {
     const z = buka(XLSX, cetakan.b64), jalur = n => `xl/worksheets/sheet${cetakan.lembar.indexOf(n) + 1}.xml`, letak = {};
     let m = z.baca(jalur('Mulai')); const angka = v => berangka(String(v || '')) ? +v : v;
-    [['C5', p.hilangTin ? angka(p.tin) : p.tin], ['C6', p.nitku], ['C7', angka(p.tahun)], ['C8', angka(p.masa)], ['C9', M.isoSah(p.tanggal || '') ? serial(p.tanggal) : p.tanggal]].forEach(([a, v]) => { m = isiSel(m, a, v); });
+    const bermasa = />Masa Pajak \(bulan\)</.test(m); // template instansi pemerintah tidak punya baris masa dan tanggal
+    [['C5', p.hilangTin ? angka(p.tin) : p.tin], ['C6', p.nitku], ['C7', angka(p.tahun)]].concat(bermasa ? [['C8', angka(p.masa)], ['C9', M.isoSah(p.tanggal || '') ? serial(p.tanggal) : p.tanggal]] : [], p.selMulai || []).forEach(([a, v]) => { m = isiSel(m, a, v); });
     z.tulis(jalur('Mulai'), m);
     lembar.forEach(({ kode, sheet, kolom:fields, rows }) => {
       if (!rows.length) return;

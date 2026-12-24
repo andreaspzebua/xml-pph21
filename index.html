@@ -32,7 +32,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;700&family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
 <link href="https://api.fontshare.com/v2/css?f[]=satoshi@500,700,900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/gaya.css?v=2.4">
+<link rel="stylesheet" href="assets/gaya.css?v=2.5">
 </head>
 <body>
 <div class="pita"><div class="wrap"><b>Data tetap di perangkat Anda.</b> File, NIK, dan gaji tidak diunggah ke internet.</div></div>
@@ -40,28 +40,27 @@
 <header class="wrap kepala">
   <div class="judul">
     <h1>Generator XML Bukti Potong PPh 21 <span>by <a href="https://taxyapper.my.id" target="_blank" rel="noopener">taxyapper</a></span></h1>
-    <details class="log" id="log-versi"><summary title="Lihat perubahan tiap versi">v2.4</summary><div><b>Perubahan tiap versi</b><dl><dt>2.4</dt><dd>Penghitung kunjungan GoatCounter, tanpa cookie.</dd><dt>2.3</dt><dd>Keterangan data aman di setiap tab, log versi, langkah export BPMP.</dd><dt>2.2</dt><dd>Cek BPMP: PPh per bulan, PTKP awal, kotak impor per bulan. BPA1/BPA2: Bulan Mulai lalu Bulan Terakhir.</dd><dt>2.1</dt><dd>Cek BPMP: status Pembetulan dan Tidak Valid.</dd><dt>2.0</dt><dd>Tab baru: Cek BPMP sepanjang tahun.</dd><dt>1.9</dt><dd>Daftar kesalahan setelah impor. Pindah antara Excel taxyapper dan DJP.</dd><dt>1.8</dt><dd>Alamat situs di template Excel.</dd><dt>1.7</dt><dd>Unduhan template versi DJP.</dd><dt>1.6</dt><dd>Template setahun dengan tab per bulan. PNS dipisah.</dd><dt>1.4</dt><dd>Keterangan hak cipta.</dd><dt>1.3</dt><dd>Baca export SPT Masa, simpan ke Excel, TER otomatis.</dd><dt>1.0</dt><dd>Buat XML, cek XML, dan baca error Coretax.</dd></dl></div></details>
+    <details class="log" id="log-versi"><summary title="Lihat perubahan tiap versi">v2.5</summary><div><b>Perubahan tiap versi</b><dl><dt>2.5</dt><dd>Tab baru: XML Instansi Pemerintah. Susunan kedua tab pembuat XML disamakan. Cek XML dan Baca Error digabung. DTP dan non-DTP, KB atau LB, dua instansi. Satu template untuk ASN, TNI, Polri, dan pejabat negara, menggantikan template PNS.</dd><dt>2.4</dt><dd>Penghitung kunjungan GoatCounter, tanpa cookie.</dd><dt>2.3</dt><dd>Keterangan data aman di setiap tab, log versi, langkah export BPMP.</dd><dt>2.2</dt><dd>Cek BPMP: PPh per bulan, PTKP awal, kotak impor per bulan. BPA1/BPA2: Bulan Mulai lalu Bulan Terakhir.</dd><dt>2.1</dt><dd>Cek BPMP: status Pembetulan dan Tidak Valid.</dd><dt>2.0</dt><dd>Tab baru: Cek BPMP sepanjang tahun.</dd><dt>1.9</dt><dd>Daftar kesalahan setelah impor. Pindah antara Excel taxyapper dan DJP.</dd><dt>1.8</dt><dd>Alamat situs di template Excel.</dd><dt>1.7</dt><dd>Unduhan template versi DJP.</dd><dt>1.6</dt><dd>Template setahun dengan tab per bulan. PNS dipisah.</dd><dt>1.4</dt><dd>Keterangan hak cipta.</dd><dt>1.3</dt><dd>Baca export SPT Masa, simpan ke Excel, TER otomatis.</dd><dt>1.0</dt><dd>Buat XML, cek XML, dan baca error Coretax.</dd></dl></div></details>
   </div>
   <p class="sub">Isi data pegawai atau impor file Excel, perbaiki yang salah, lalu unduh XML yang siap diimpor ke Coretax.</p>
 </header>
 <main class="wrap">
   <ul class="tab" role="tablist">
-    <li role="presentation"><button role="tab" id="t-buat" aria-controls="p-buat" aria-selected="true">Buat XML</button></li>
-    <li role="presentation"><button role="tab" id="t-bpmp" aria-controls="p-bpmp" aria-selected="false" tabindex="-1">Cek BPMP sepanjang tahun</button></li>
-    <li role="presentation"><button role="tab" id="t-cek" aria-controls="p-cek" aria-selected="false" tabindex="-1">Cek XML</button></li>
-    <li role="presentation"><button role="tab" id="t-error" aria-controls="p-error" aria-selected="false" tabindex="-1">Baca error Coretax</button></li>
+    <li role="presentation"><button role="tab" id="t-buat" aria-controls="p-buat" aria-selected="true">XML Swasta dan BP21</button></li>
+    <li role="presentation"><button role="tab" id="t-instansi" aria-controls="p-instansi" aria-selected="false" tabindex="-1">XML Instansi Pemerintah</button></li>
+    <li role="presentation"><button role="tab" id="t-bpmp" aria-controls="p-bpmp" aria-selected="false" tabindex="-1">Cek BPMP Setahun</button></li>
+    <li role="presentation"><button role="tab" id="t-cek" aria-controls="p-cek" aria-selected="false" tabindex="-1">Cek XML dan Error</button></li>
     <li role="presentation"><button role="tab" id="t-panduan" aria-controls="p-panduan" aria-selected="false" tabindex="-1">Panduan</button></li>
     <li role="presentation"><button role="tab" id="t-hubungi" aria-controls="p-hubungi" aria-selected="false" tabindex="-1">Hubungi saya</button></li>
   </ul>
 
   <section class="panel" id="p-buat" role="tabpanel" aria-labelledby="t-buat">
     <div class="rahasia"><svg width="26" height="26" aria-hidden="true"><use href="#gembok"/></svg><p><b>Data Anda tidak diunggah ke internet.</b> Excel dan XML dibaca dan dibuat langsung di browser ini. Tidak ada salinan yang tersimpan di server, dan isinya hilang saat halaman ditutup.</p></div>
-    <h2>Pilih jenis bukti potong</h2>
-    <div class="jenis" id="jenis"></div>
-
+    <h2>XML pegawai swasta dan BP21</h2>
+    <p class="sub">Untuk pegawai tetap swasta (BPMP dan BPA1) dan selain pegawai tetap (BP21). Pegawai instansi pemerintah ada di tab <button type="button" class="tautan" data-ketab="instansi">XML Instansi Pemerintah</button>.</p>
     <div class="kotak-excel" id="jatuh-excel">
       <div>
-        <h3>Punya banyak pegawai? Pakai Excel</h3>
+        <h3>Impor Excel</h3>
         <p>Unduh salah satu template, isi, lalu impor di sini. Isinya langsung dicek, bisa diperbaiki di sini, lalu dijadikan XML atau disimpan ke Excel versi mana pun. Beberapa file bisa dipilih sekaligus. Hasil export SPT Masa PPh 21 juga terbaca.</p>
       </div>
       <div class="aksi impor"><label class="btn">Impor file Excel<input type="file" id="file-excel" accept=".xlsx,.xlsm" multiple class="sembunyi" aria-describedby="ket-impor"></label><small id="ket-impor">Excel versi taxyapper atau versi pajak.go.id</small></div>
@@ -69,12 +68,12 @@
         <section>
           <h4>Unduh template versi taxyapper</h4>
           <p>Dibuat lebih mudah, dan cukup satu file setahun untuk satu perusahaan. PPh terhitung sendiri.</p>
-          <div class="unduhan"><a class="btn sekunder" href="template/Template-Pegawai-Tetap.xlsx" download>Pegawai tetap</a><a class="btn sekunder" href="template/Template-PNS-TNI-Polri.xlsx" download>PNS, TNI, Polri</a><a class="btn sekunder" href="template/Template-Selain-Pegawai-Tetap.xlsx" download>Selain pegawai tetap</a></div>
+          <div class="unduhan"><a class="btn sekunder" href="template/Template-Pegawai-Tetap.xlsx" download>Pegawai tetap</a><a class="btn sekunder" href="template/Template-Selain-Pegawai-Tetap.xlsx" download>Selain Pegawai Tetap (BP21)</a></div>
         </section>
         <section>
           <h4>Unduh template versi DJP</h4>
           <p>Converter Excel ke XML milik DJP, satu file untuk satu jenis bukti potong dan sudah dikosongkan. Versi terbarunya ada di <a href="https://www.pajak.go.id/reformdjp/coretax/template-xml-dan-converter-excel-ke-xml" target="_blank" rel="noopener">halaman DJP</a>.</p>
-          <div class="unduhan" id="unduh-djp"><button type="button" class="btn sekunder" data-djp="BPMP">BPMP</button><button type="button" class="btn sekunder" data-djp="A1">BPA1</button><button type="button" class="btn sekunder" data-djp="A2">BPA2</button><button type="button" class="btn sekunder" data-djp="BP21">BP21</button></div>
+          <div class="unduhan" id="unduh-djp"><button type="button" class="btn sekunder" data-djp="BPMP">BPMP</button><button type="button" class="btn sekunder" data-djp="A1">BPA1</button><button type="button" class="btn sekunder" data-djp="BP21">BP21</button></div>
           <div id="pesan-djp" role="status"></div>
         </section>
       </div>
@@ -82,22 +81,70 @@
     <div id="pesan-excel" role="status"></div>
 
     <div class="masa" id="hasil-impor" hidden></div>
-    <div class="masa" id="masa-setahun" hidden></div>
-    <div class="masa" id="keluaran" hidden></div>
-
     <h3 class="bagian">Data pemotong</h3>
     <div class="form" id="form-pemotong"></div>
+    <div class="masa" id="masa-setahun" hidden></div>
+    <h3 class="bagian">Jenis bukti potong</h3>
+    <div class="jenis" id="jenis"></div>
 
     <div class="baris-judul"><h3 class="bagian" id="judul-daftar">Data pegawai</h3>
-      <div class="aksi"><button class="btn mini" id="tambah" type="button">Tambah pegawai</button><button class="btn mini sekunder" id="simpan-excel" type="button">Simpan ke Excel</button><button class="btn mini teks" id="kosongkan" type="button">Kosongkan</button></div></div>
+      <div class="aksi"><button class="btn mini" id="tambah" type="button">Tambah pegawai</button><button id="simpan-excel" type="button" hidden>Simpan ke Excel</button><button class="btn mini teks" id="kosongkan" type="button">Kosongkan</button></div></div>
     <div id="ringkas" aria-live="polite"></div>
     <div id="daftar"></div>
-    <div id="unduh"></div>
+    <div class="masa" id="keluaran" hidden></div>
+  </section>
+
+  <section class="panel" id="p-instansi" role="tabpanel" aria-labelledby="t-instansi" hidden>
+    <div class="rahasia"><svg width="26" height="26" aria-hidden="true"><use href="#gembok"/></svg><p><b>Data Anda tidak diunggah ke internet.</b> Excel dan XML dibaca dan dibuat langsung di browser ini. Tidak ada salinan di server, dan isinya hilang saat halaman ditutup.</p></div>
+    <h2>XML pegawai pada instansi pemerintah</h2>
+    <p class="sub">Untuk ASN (PNS dan PPPK), TNI, Polri, dan pejabat negara: BPMP, BPA1, dan BPA2, dengan penghasilan DTP, non-DTP, atau keduanya. BP21 dibuat di tab <button type="button" class="tautan" data-ketab="buat">XML Swasta dan BP21</button>.</p>
+    <div class="kotak-excel" id="ip-jatuh">
+      <div>
+        <h3>Impor Excel</h3>
+        <p>Template taxyapper atau converter DJP. Untuk converter DJP, beberapa file boleh dipilih sekaligus, misalnya BPMP tiap bulan dan BPA1.</p>
+      </div>
+      <div class="aksi impor"><label class="btn">Impor file Excel<input type="file" id="ip-file" accept=".xlsx,.xlsm" multiple class="sembunyi" aria-describedby="ip-ket-impor"></label><small id="ip-ket-impor">Excel versi taxyapper atau versi pajak.go.id</small></div>
+      <div class="versi">
+        <section>
+          <h4>Unduh template versi taxyapper</h4>
+          <p><b>Pegawai pada Instansi Pemerintah:</b> untuk ASN (PNS dan PPPK), TNI, Polri, pejabat negara, dan pegawai tetap lain. Jenis penghasilan (Campur, DTP, atau Non-DTP) dipilih di baris setiap pegawai. <b>Selain Pegawai Tetap (BP21):</b> untuk narasumber, tenaga ahli, dan penerima jasa lain. Template PNS lama yang sudah diisi tetap bisa diimpor.</p>
+          <div class="unduhan"><a class="btn sekunder" href="template/Template-Pegawai-pada-Instansi-Pemerintah.xlsx" download>Pegawai pada Instansi Pemerintah</a><a class="btn sekunder" href="template/Template-Selain-Pegawai-Tetap.xlsx" download>Selain Pegawai Tetap (BP21)</a></div>
+        </section>
+        <section>
+          <h4>Unduh template versi DJP</h4>
+          <p>Converter Excel ke XML milik DJP yang sudah dikosongkan. BPA1 untuk PPPK, BPA2 untuk PNS, TNI, dan Polri, BP21 untuk selain pegawai tetap. Versi terbarunya ada di <a href="https://www.pajak.go.id/reformdjp/coretax/template-xml-dan-converter-excel-ke-xml" target="_blank" rel="noopener">halaman DJP</a>.</p>
+          <div class="unduhan" id="ip-unduh-djp"><button type="button" class="btn sekunder" data-djp="BPMP">BPMP</button><button type="button" class="btn sekunder" data-djp="A1">BPA1</button><button type="button" class="btn sekunder" data-djp="A2">BPA2</button><button type="button" class="btn sekunder" data-djp="BP21">BP21</button></div>
+          <div id="ip-pesan-djp" role="status"></div>
+        </section>
+      </div>
+    </div>
+    <div class="masa" id="ip-tunggu" hidden></div>
+    <div id="ip-pesan" role="status"></div>
+    <div class="masa" id="ip-cek" hidden></div>
+    <h3 class="bagian">Data pemotong</h3>
+    <div class="form" id="ip-pemotong"></div>
+    <div class="masa" id="ip-masa"></div>
+    <h3 class="bagian">Jenis bukti potong</h3>
+    <div class="jenis" id="ip-jenis"></div>
+    <div class="baris-judul"><h3 class="bagian">Data pegawai</h3><div class="aksi"><button class="btn mini" id="ip-tambah" type="button">Tambah pegawai</button><button class="btn mini teks" id="ip-kosongkan" type="button">Kosongkan</button></div></div>
+    <div id="ip-bulanan"></div>
+    <div id="ip-akhir"></div>
+    <div class="masa" id="ip-keluaran" hidden><h3>Pilih hasilnya</h3><div class="hasil3" id="ip-hasil3"></div><div id="ip-berkas" aria-live="polite"></div></div>
+    <details class="aturan"><summary>Cara menghitung dan dasar aturannya</summary><div class="prosa">
+      <ul>
+        <li><b>Setiap bulan.</b> TER dicari terpisah untuk penghasilan DTP dan non-DTP. Bila keduanya ada, pegawai mendapat dua BPMP (PER-11/PJ/2025 dan materi edukasi DJP).</li>
+        <li><b>Masa pajak terakhir.</b> A = PPh setahun atas semua penghasilan. B = PPh setahun atas non-DTP saja. Bagian DTP = A dikurangi B. Setiap bagian dikurangi PPh di BPMP sebelumnya (Lampiran PER-11/PJ/2025, Contoh Kasus 7 dan 8).</li>
+        <li><b>LB.</b> LB bagian pegawai dikembalikan ke pegawai. LB bagian DTP tidak dikembalikan (PMK 168/2023 Pasal 21 dan 22).</li>
+        <li><b>Bukti potongnya tanpa fasilitas.</b> DTP di sini berarti ditanggung instansi lewat SP2D atau UP. XML tidak punya kolom keterangan, jadi pembagian DTP dan non-DTP disimpan di catatan A1 sampai A14.</li>
+        <li><b>Dua instansi.</b> Bila seluruh PPh-nya DTP, yang menggabungkan adalah instansi yang bukan pembayar gaji pokok. Isi nomor BPA2, neto, dan PPh dari instansi pembayar gaji pokok lewat Edit di masa terakhir (PMK 168/2023 Pasal 18).</li>
+        <li><b>Honorarium PNS, TNI, Polri, dan pejabat negara yang final</b> dibuatkan BP21. Bila template BP21 diimpor di sini, halaman pindah sendiri ke tab XML Swasta dan BP21.</li>
+        <li>Iuran dan zakat seluruhnya mengurangi bagian non-DTP. Ini pilihan kami, karena aturannya tidak menyebut pembagiannya.</li>
+      </ul></div></details>
   </section>
 
   <section class="panel" id="p-bpmp" role="tabpanel" aria-labelledby="t-bpmp" hidden>
     <div class="rahasia"><svg width="26" height="26" aria-hidden="true"><use href="#gembok"/></svg><p><b>Data Anda tidak diunggah ke internet.</b> Excel BPMP dibaca dan disatukan langsung di browser ini. Tidak ada salinan di server, dan isinya hilang saat halaman ditutup.</p></div>
-    <h2>Cek BPMP sepanjang tahun</h2>
+    <h2>Cek BPMP Setahun</h2>
     <p class="sub">Kumpulkan BPMP Januari sampai November, lalu lihat NIK mana yang terlewat dan di bulan apa.</p>
     <label class="jatuh" id="jatuh-bpmp"><b>Impor beberapa bulan sekaligus</b><span>Klik, atau seret semua file Excel BPMP ke sini. Bulannya dikenali sendiri.</span><input type="file" id="file-bpmp" accept=".xlsx,.xlsm" multiple class="sembunyi"></label>
     <ul class="sumber-bpmp"><li><b>Export dari Coretax:</b> buka <b>eBupot</b> &gt; <b>Bukti Pemotongan Bulanan Pegawai Tetap</b> &gt; tab Sudah Terbit &gt; <b>export ke Excel</b>. Ulangi untuk setiap masa pajak. PPh dan status Pembetulan ikut terbaca. Tab Tidak Valid tidak perlu diexport.</li><li><b>Converter XML dari DJP:</b> file BPMP yang Anda isi. PTKP dan jabatan ikut terbaca.</li></ul>
@@ -107,29 +154,22 @@
   </section>
 
   <section class="panel" id="p-cek" role="tabpanel" aria-labelledby="t-cek" hidden>
-    <div class="rahasia"><svg width="26" height="26" aria-hidden="true"><use href="#gembok"/></svg><p><b>Data Anda tidak diunggah ke internet.</b> XML diperiksa langsung di browser ini. Tidak ada salinan di server, dan isinya hilang saat halaman ditutup.</p></div>
-    <h2>Cek XML yang sudah ada</h2>
-    <p class="sub">Untuk XML dari converter DJP, aplikasi penggajian, atau hasil suntingan sendiri. Setiap temuan disertai nomor baris seperti di Notepad++.</p>
-    <label class="jatuh" id="jatuh-xml"><b>Pilih atau seret file XML ke sini</b><span>BPA1, BPA2, BPMP, atau BP21</span><input type="file" id="file-xml" accept=".xml,text/xml" class="sembunyi"></label>
+    <div class="rahasia"><svg width="26" height="26" aria-hidden="true"><use href="#gembok"/></svg><p><b>Data Anda tidak diunggah ke internet.</b> XML, Excel, dan pesan error dibaca langsung di browser ini. Tidak ada salinan di server, dan isinya hilang saat halaman ditutup.</p></div>
+    <h2>Cek XML dan error Coretax</h2>
+    <p class="sub">Periksa XML sebelum diimpor, atau cari tahu arti error dari Coretax. Isi salah satu, atau keduanya agar baris yang salah ditunjukkan sampai ke sel Excel.</p>
+    <label class="jatuh" id="jatuh-xml"><b>Pilih atau seret file XML ke sini</b><span>BPA1, BPA2, BPMP, atau BP21. Langsung diperiksa.</span><input type="file" id="file-xml" accept=".xml,text/xml" class="sembunyi"></label>
+    <div class="aksi" id="sumber-xml" style="margin-top:10px"></div>
+    <label class="lab" for="teks-error">Pesan error dari Coretax (kosongkan bila hanya mengecek XML)</label>
+    <textarea id="teks-error" rows="3" spellcheck="false" placeholder="Contoh: There is an error in XML document (45, 12)."></textarea>
+    <div class="cepat" id="contoh-error"><span>Coba contoh:</span></div>
+    <div id="langkah-excel" hidden><p class="lab">Excel sumbernya, agar posisi barisnya pasti (boleh dilewati)</p><div class="aksi" id="sumber-excel"></div></div>
+    <div class="navbawah"><button class="btn" id="baca-error" type="button">Jelaskan error ini</button></div>
+    <div id="hasil-error" aria-live="polite"></div>
     <div id="hasil-cek" aria-live="polite"></div>
   </section>
 
-  <section class="panel" id="p-error" role="tabpanel" aria-labelledby="t-error" hidden>
-    <div class="rahasia"><svg width="26" height="26" aria-hidden="true"><use href="#gembok"/></svg><p><b>Data Anda tidak diunggah ke internet.</b> Pesan error, XML, dan Excel dibaca langsung di browser ini. Tidak ada salinan di server, dan isinya hilang saat halaman ditutup.</p></div>
-    <h2>Baca error Coretax</h2>
-    <p class="sub">Tempel pesan error dari Coretax. Bila XML-nya ikut dimuat, nomor baris XML-nya diterjemahkan menjadi pegawai dan sel di Excel Anda.</p>
-    <label class="lab" for="teks-error">1. Pesan error</label>
-    <textarea id="teks-error" rows="3" spellcheck="false" placeholder="Contoh: There is an error in XML document (45, 12)."></textarea>
-    <div class="cepat" id="contoh-error"><span>Coba contoh:</span></div>
-    <p class="lab">2. File XML yang diunggah ke Coretax</p>
-    <div class="aksi" id="sumber-xml"></div>
-    <div id="langkah-excel" hidden><p class="lab">3. Excel sumbernya, agar posisi barisnya pasti (boleh dilewati)</p><div class="aksi" id="sumber-excel"></div></div>
-    <div class="navbawah"><button class="btn" id="baca-error" type="button">Jelaskan error ini</button></div>
-    <div id="hasil-error" aria-live="polite"></div>
-  </section>
-
   <section class="panel prosa" id="p-panduan" role="tabpanel" aria-labelledby="t-panduan" hidden>
-    <div class="rahasia"><svg width="26" height="26" aria-hidden="true"><use href="#gembok"/></svg><p><b>Data Anda tidak diunggah ke internet.</b> Buat XML, Cek BPMP, Cek XML, dan Baca error Coretax bekerja di browser Anda sendiri. Yang dikirim ke internet hanya hitungan kunjungan saat halaman dibuka, dan formulir di tab Hubungi saya bila Anda mengisinya.</p></div>
+    <div class="rahasia"><svg width="26" height="26" aria-hidden="true"><use href="#gembok"/></svg><p><b>Data Anda tidak diunggah ke internet.</b> Pembuatan XML, Cek BPMP Setahun, dan Cek XML dan Error bekerja di browser Anda sendiri. Yang dikirim ke internet hanya hitungan kunjungan saat halaman dibuka, dan formulir di tab Hubungi saya bila Anda mengisinya.</p></div>
     <h2>Panduan singkat</h2>
     <h3>Jenis bukti potong mana yang dipakai?</h3>
     <div class="gulir"><table class="tbl"><thead><tr><th>Jenis</th><th>Untuk siapa</th><th>Kapan dibuat</th><th>Menu impor di Coretax</th></tr></thead><tbody>
@@ -138,7 +178,7 @@
       <tr><td><b>A2 (BPA2)</b></td><td>PNS, TNI, Polri, pejabat negara</td><td>Desember, atau bulan terakhir bekerja</td><td>eBupot &gt; BPA2</td></tr>
       <tr><td><b>BP21</b></td><td>Tenaga ahli, pegawai tidak tetap, penerima pesangon, dan lainnya</td><td>Saat ada pembayaran</td><td>eBupot &gt; BP21</td></tr>
     </tbody></table></div>
-    <h3>Cara memakai template setahun (pegawai tetap, atau PNS/TNI/Polri)</h3>
+    <h3>Cara memakai template setahun pegawai tetap</h3>
     <ol>
       <li>Setiap bulan, isi tab bulannya: <b>BPMP_Jan</b> sampai <b>BPMP_Nov</b>, lalu <b>Desember</b>. Rincikan penghasilannya. Bruto, tarif TER, dan PPh dipotong terhitung sendiri.</li>
       <li>Untuk bulan berikutnya, salin data pegawai dari tab sebelumnya, kecuali kolom Penghasilan Bruto, Tarif, dan PPh karena sudah berumus. Di halaman ini juga ada tombol Salin pegawai saat Anda membuka bulan yang masih kosong.</li>
@@ -151,7 +191,7 @@
     <h3>Cara mengecek BPMP sepanjang tahun</h3>
     <ol>
       <li>Di Coretax, buka eBupot &gt; Bukti Pemotongan Bulanan Pegawai Tetap &gt; tab Sudah Terbit, lalu export ke Excel untuk setiap masa pajak.</li>
-      <li>Impor semua filenya di tab <b>Cek BPMP sepanjang tahun</b>. Data disatukan menurut NIK, dan bulan yang kosong di antara dua bulan yang terisi ditandai Lewat.</li>
+      <li>Impor semua filenya di tab <b>Cek BPMP Setahun</b>. Data disatukan menurut NIK, dan bulan yang kosong di antara dua bulan yang terisi ditandai Lewat.</li>
       <li>PPh dibagi bruto menunjukkan kelompok TER: <b>A</b> untuk TK/0, TK/1, K/0; <b>B</b> untuk TK/2, TK/3, K/1, K/2; <b>C</b> untuk K/3. Status PTKP di dalam kelompok yang sama tidak bisa dibedakan dari PPh bulanan, jadi pilih sendiri.</li>
       <li>Simpan ke template taxyapper untuk melanjutkan ke BPA1 atau BPA2.</li>
     </ol>
@@ -160,7 +200,7 @@
       <li>Terbitkan seluruh BPMP lebih dulu bila Anda akan membuat A1 atau A2.</li>
       <li>Unduh XML dari halaman ini setelah tidak ada lagi tanda <span class="cap e">Salah</span>.</li>
       <li>Di Coretax, pindah ke akun perusahaan, buka menu eBupot sesuai jenisnya, lalu pilih <b>Impor Data</b>.</li>
-      <li>Buka <b>Monitoring XML</b> untuk melihat hasilnya. Bila gagal, salin pesannya ke tab Baca error Coretax.</li>
+      <li>Buka <b>Monitoring XML</b> untuk melihat hasilnya. Bila gagal, salin pesannya ke tab Cek XML dan Error.</li>
       <li>Periksa satu atau dua bukti potong, baru klik <b>Terbitkan</b>.</li>
     </ol>
     <h3>Kesalahan A1 dan A2 yang paling sering</h3>
@@ -178,15 +218,14 @@
       <li><b>Disetahunkan</b>: kewajiban pajak subjektifnya mulai atau berakhir di tengah tahun, misalnya meninggal dunia atau meninggalkan Indonesia selamanya.</li>
     </ul>
     <h3>Mengapa nomor baris di error berbeda dengan Excel?</h3>
-    <p>Coretax menghitung baris di file XML. Satu pegawai di Excel hanya satu baris, sedangkan di XML bisa belasan sampai puluhan baris. Tab Baca error Coretax menerjemahkan nomornya menjadi sel Excel, misalnya baris 45 di XML menjadi sel I5.</p>
+    <p>Coretax menghitung baris di file XML. Satu pegawai di Excel hanya satu baris, sedangkan di XML bisa belasan sampai puluhan baris. Tab Cek XML dan Error menerjemahkan nomornya menjadi sel Excel, misalnya baris 45 di XML menjadi sel I5.</p>
     <h3>Bagaimana kerahasiaan datanya?</h3>
-    <p>Semua proses berjalan di browser Anda. Halaman ini juga dipasangi aturan yang membuat browser memblokir pengiriman data ke server mana pun. Untuk membuktikannya, buka halaman ini, matikan internet, lalu buka Excel dan buat XML: keduanya tetap berjalan. Satu-satunya bagian yang mengirim sesuatu adalah formulir di tab Hubungi saya, dan hanya berisi apa yang Anda ketik di sana.</p>
+    <p>Semua proses berjalan di browser Anda. Halaman ini juga dipasangi aturan yang membuat browser memblokir pengiriman data ke server mana pun. Untuk membuktikannya, buka halaman ini, matikan internet, lalu buka Excel dan buat XML: keduanya tetap berjalan. Yang dikirim hanya hitungan kunjungan saat halaman dibuka, tanpa isi atau nama file, dan formulir di tab Hubungi saya, berisi apa yang Anda ketik di sana.</p>
     <h3>Batas pemeriksaan di halaman ini</h3>
     <p>Halaman ini memeriksa format file dan aturan pengisian menurut skema serta petunjuk converter DJP. Halaman ini tidak dapat memastikan NIK terdaftar di Coretax, atau nomor bukti potong dan faktur benar-benar ada. Tarif yang dihitung otomatis mengikuti tabel di converter DJP. Hasil akhir tetap mengikuti Coretax.</p>
   </section>
 
   <section class="panel" id="p-hubungi" role="tabpanel" aria-labelledby="t-hubungi" hidden>
-    <div class="rahasia luar"><svg width="26" height="26" aria-hidden="true"><use href="#gembok"/></svg><p><b>Isi formulir di tab ini dikirim lewat internet ke Tally.</b> Data pegawai, Excel, dan XML di tab lain tidak ikut terkirim. Jangan menulis NIK atau gaji di formulir.</p></div>
     <h2>Hubungi saya</h2>
     <div class="kontak">
       <img class="kontak-foto" src="assets/profil.webp" width="180" height="180" alt="Foto profil taxyapper: ilustrasi kartun berkacamata melambaikan tangan dengan balon kata yap!">
@@ -209,14 +248,13 @@
 </main>
 <footer class="wrap kaki">
   <p>Alat bantu edukasi pribadi oleh <b>taxyapper</b>. Bukan aplikasi resmi Direktorat Jenderal Pajak. Penjelasan resmi: Kring Pajak 1500200 atau KPP terdaftar.</p>
-  <p>Situs ini menghitung kunjungan dengan <a href="https://www.goatcounter.com" target="_blank" rel="noopener">GoatCounter</a>, tanpa cookie. Yang tercatat hanya waktu kunjungan, situs asal, jenis browser, ukuran layar, dan perkiraan lokasi. File, nama file, NIK, dan gaji tidak ikut.</p>
   <div class="hakcipta" id="hak-cipta">
     <p><b class="hc">© 2026 Andreas Zebua (taxyapper · @tax.in.talk).</b> Hak cipta dilindungi undang-undang (UU No. 28 Tahun 2014 tentang Hak Cipta).</p>
     <p><b>Bebas dipakai:</b> situs dan template Excel ini gratis, termasuk untuk pekerjaan kantor atau klien. XML dan Excel yang Anda hasilkan sepenuhnya milik Anda.</p>
     <p><b>Teks panduan dan penjelasan</b> berlisensi <a class="lis" href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.id" target="_blank" rel="license noopener"><span class="cc">CC BY-NC-ND 4.0</span> Atribusi-NonKomersial-TanpaTurunan</a>. Boleh dibagikan apa adanya dengan menyebut <b>taxyapper (@tax.in.talk)</b> dan alamat situs ini. Tidak boleh dijual, diubah, atau diterbitkan ulang sebagai karya sendiri.</p>
     <p><b>Kode program, tampilan, dan template Excel</b>: hak cipta dilindungi, tidak berlisensi terbuka. Menyalin atau menayangkan ulang situs ini, menjualnya, memakainya untuk melatih atau mengisi model AI, dan mengambil isinya secara otomatis tidak diperkenankan tanpa izin tertulis.</p>
     <p>Converter Excel dan format XML tetap milik Direktorat Jenderal Pajak. Pembaca Excel memakai <a href="assets/xlsx.LICENSE.txt" target="_blank" rel="noopener">SheetJS (Apache 2.0)</a>. Izin lain: <a href="mailto:taxyapper@gmail.com">taxyapper@gmail.com</a>.</p>
-    <p class="ver">Versi 2.4, 24 Desember 2026</p>
+    <p class="ver">Versi 2.5, 24 Desember 2026</p>
   </div>
 </footer>
 
@@ -226,21 +264,29 @@
   <footer class="dlg-kaki"><button type="button" class="btn mini teks" id="dlg-hapus">Hapus pegawai</button><span class="kanan"></span><button type="button" class="btn mini sekunder" id="dlg-prev">Sebelumnya</button><button type="button" class="btn mini sekunder" id="dlg-next">Berikutnya</button><button type="button" class="btn mini" id="dlg-ok">Selesai</button></footer>
 </form></dialog>
 
+<dialog id="dlg-ip" aria-labelledby="dlg-ip-judul"><form method="dialog" id="dlg-ip-form">
+  <header><h2 id="dlg-ip-judul"></h2><button type="button" class="tutup" id="dlg-ip-tutup" aria-label="Tutup">✕</button></header>
+  <div id="dlg-ip-isi" class="dlg-isi"></div>
+  <footer class="dlg-kaki"><button type="button" class="btn mini teks" id="dlg-ip-hapus">Hapus dari bulan ini</button><span class="kanan"></span><button type="button" class="btn mini" id="dlg-ip-ok">Selesai</button></footer>
+</form></dialog>
+
 <dialog id="dlg-simpan" aria-labelledby="simpan-judul"><div class="simpan">
   <header><h2 id="simpan-judul">Simpan ke Excel versi mana?</h2><button type="button" class="tutup" id="simpan-tutup" aria-label="Tutup">✕</button></header>
   <button type="button" class="pilihan" id="simpan-kita"><b>Template kita</b><span id="simpan-kita-ket"></span></button>
-  <button type="button" class="pilihan" id="simpan-pns" hidden><b>Template kita, PNS/TNI/Polri</b><span>Template setahun yang sama, dengan tunjangan istri, anak, beras, dan tab BPA2.</span></button>
+  <button type="button" class="pilihan" id="simpan-pns" hidden><b>Template kita, Pegawai pada Instansi Pemerintah</b><span>Untuk PNS, TNI, Polri. Semua penghasilannya masuk ke bagian DTP.</span></button>
   <button type="button" class="pilihan" id="simpan-djp"><b>Versi XML Coretax (converter DJP)</b><span id="simpan-djp-ket"></span></button>
   <div id="simpan-pesan" role="status"></div>
 </div></dialog>
 
 <noscript><p class="wrap">Halaman ini memerlukan JavaScript.</p></noscript>
 <script src="assets/xlsx.mini.min.js"></script>
-<script src="assets/mesin.js?v=2.4"></script>
-<script src="assets/excel.js?v=2.4"></script>
-<script src="assets/rekap.js?v=2.4"></script>
-<script src="assets/app.js?v=2.4"></script>
-<script src="assets/cekbpmp.js?v=2.4"></script>
-<script src="assets/hitung.js?v=2.4"></script>
+<script src="assets/mesin.js?v=2.5"></script>
+<script src="assets/excel.js?v=2.5"></script>
+<script src="assets/rekap.js?v=2.5"></script>
+<script src="assets/app.js?v=2.5"></script>
+<script src="assets/cekbpmp.js?v=2.5"></script>
+<script src="assets/instansi.js?v=2.5"></script>
+<script src="assets/tabinstansi.js?v=2.5"></script>
+<script src="assets/hitung.js?v=2.5"></script>
 </body>
 </html>
