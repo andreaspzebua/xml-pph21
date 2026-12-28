@@ -148,6 +148,7 @@
     <p class="sub">Kumpulkan BPMP Januari sampai November, lihat NIK mana yang terlewat dan di bulan apa, lalu simpan semuanya menjadi satu Excel versi taxyapper.</p>
     <p class="lab">Pemotongnya</p>
     <div class="jenis" id="mode-bpmp"><button type="button" data-ip="0" aria-pressed="true"><b>Pegawai tetap swasta</b><span>Satu BPMP sebulan untuk setiap pegawai</span></button><button type="button" data-ip="1" aria-pressed="false"><b>Instansi pemerintah</b><span>BPMP DTP dan non-DTP boleh terpisah di bulan yang sama</span></button></div>
+    <div id="bawaan-bpmp" hidden></div>
     <label class="jatuh" id="jatuh-bpmp"><b>Impor beberapa bulan sekaligus</b><span>Klik, atau seret semua file Excel BPMP ke sini. Bulannya dikenali sendiri.</span><input type="file" id="file-bpmp" accept=".xlsx,.xlsm" multiple class="sembunyi"></label>
     <ul class="sumber-bpmp"><li><b>Export dari Coretax:</b> buka <b>eBupot</b> &gt; <b>Bukti Pemotongan Bulanan Pegawai Tetap</b> &gt; tab Sudah Terbit &gt; <b>export ke Excel</b>. Ulangi untuk setiap masa pajak. PPh dan status Pembetulan ikut terbaca. Tab Tidak Valid tidak perlu diexport.</li><li><b>Converter XML dari DJP:</b> file BPMP yang Anda isi. PTKP dan jabatan ikut terbaca.</li></ul>
     <div class="kotak-bpmp" id="kotak-bpmp"></div>
@@ -195,7 +196,7 @@
       <li>Di Coretax, buka eBupot &gt; Bukti Pemotongan Bulanan Pegawai Tetap &gt; tab Sudah Terbit, lalu export ke Excel untuk setiap masa pajak.</li>
       <li>Impor semua filenya di tab <b>Cek BPMP Setahun</b>. Data disatukan menurut NIK, dan bulan yang kosong di antara dua bulan yang terisi ditandai Lewat.</li>
       <li>PPh dibagi bruto menunjukkan kelompok TER: <b>A</b> untuk TK/0, TK/1, K/0; <b>B</b> untuk TK/2, TK/3, K/1, K/2; <b>C</b> untuk K/3. Status PTKP di dalam kelompok yang sama tidak bisa dibedakan dari PPh bulanan, jadi pilih sendiri.</li>
-      <li>Instansi pemerintah? Pilih <b>Instansi pemerintah</b> di atas kotak impor dan isi status pegawainya. BPMP DTP dan non-DTP di bulan yang sama lalu dihitung terpisah, bukan ganda. File Excel tidak menandai mana yang DTP, jadi periksa pembagiannya dan klik angkanya bila terbalik.</li>
+      <li>Instansi pemerintah? Pilih <b>Instansi pemerintah</b> di atas kotak impor, lalu pilih status pegawainya, misalnya PNS untuk semua. Yang berbeda diganti di kolom Status. BPMP DTP dan non-DTP di bulan yang sama lalu dihitung terpisah, bukan ganda. File Excel tidak menandai mana yang DTP, jadi periksa pembagiannya dan klik angkanya bila terbalik.</li>
       <li>Simpan semuanya menjadi satu Excel versi taxyapper, atau lanjutkan langsung ke tab pembuat XML untuk BPA1 dan BPA2.</li>
     </ol>
     <h3>Langkah impor</h3>
