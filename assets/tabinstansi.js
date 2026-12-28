@@ -190,5 +190,11 @@
 
   A.pasangUnduhDjp('ip-unduh-djp', 'ip-pesan-djp'); A.pasangJatuh('ip-jatuh', terima);
   window.addEventListener('beforeunload', e => { if (S.ubah && N.adaIsi(S.ip)) { e.preventDefault(); e.returnValue = ''; } });
-  window.TabInstansi = { terima, S }; gambarPemotong(); segar();
+  /* Dipakai tab Cek BPMP Setahun: data yang sudah disatukan dibuka di sini */
+  function buka(ip) {
+    if (N.adaIsi(S.ip) && !confirm('Data di tab XML Instansi Pemerintah akan diganti. Lanjutkan?')) return false;
+    S.ip = ip; S.ubah = S.impor = true; S.semuaTemuan = false; S.tunggu = []; gambarTunggu(); keMasa(12);
+    $('ip-pesan').innerHTML = info('w', '<b>BPMP yang sudah terbit jangan diimpor lagi ke Coretax agar tidak ganda.</b> Halaman ini dibuka di Desember. Klik Salin pegawai dari November, periksa penghasilannya, lalu buat BPA1 atau BPA2.'); A.keTab('instansi'); window.scrollTo(0, 0); return true;
+  }
+  window.TabInstansi = { terima, buka, S }; gambarPemotong(); segar();
 })();

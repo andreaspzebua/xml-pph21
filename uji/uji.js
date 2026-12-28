@@ -47,7 +47,7 @@ uji('Urutan salah', () => assert(rusak(/(<Zakat>0<\/Zakat>)(\s*)(<PrevWhTaxSlip[
 uji('Bukan bupot', () => assert(/bukan format/.test(M.bacaXml('<?xml version="1.0"?><TaxInvoiceBulk/>').masalah[0].m)));
 
 /* ---------- Excel: export SPT Masa, simpan dua versi, posisi baris (semua data fiktif) ---------- */
-const X = require('../assets/xlsx.mini.min.js'), T = require('../assets/excel.js'); global.self = {}; ['A1', 'A2', 'BPMP', 'BP21', 'tetap', 'pns', 'lain'].forEach(k => require('../assets/cetakan/' + k + '.js')); const C = self.CETAKAN;
+const X = require('../assets/xlsx.mini.min.js'), T = require('../assets/excel.js'); global.self = {}; ['A1', 'A2', 'BPMP', 'BP21', 'tetap', 'pns', 'lain', 'instansi'].forEach(k => require('../assets/cetakan/' + k + '.js')); const C = self.CETAKAN;
 const buku = b => M.bacaExcel(X, X.read(b, { type:'array' })), POKOK = { tin:P.tin, nitku:'', tahun:'2026', masa:'10', tanggal:'2026-10-31' };
 const sama = (k, asal, h) => { assert.equal(h.hasil[k].length, asal.length); asal.forEach((r, i) => { const a = M.lengkapi(k, r, POKOK), b = M.lengkapi(k, h.hasil[k][i], h.p); delete a._nama; delete b._nama; assert.deepEqual(b, a, k + ' baris ' + i); }); };
 const spt = isi => { const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([['NO.', 'NIK/NPWP', 'NAMA', 'NOMOR BUKTI POTONG', 'TANGGAL BUKTI PEMOTONGAN (dd-mm-yyyy)', 'KODE OBJEK PAJAK', 'PENGHASILAN BRUTO (Rp)', 'TARIF PAJAK (%)', 'PAJAK PENGHASILAN (Rp)', 'FASILITAS PERPAJAKAN', 'Negara', 'ID TEMPAT KEGIATAN USAHA', 'KAP-KJS', 'STATUS']].concat(isi)), 'data'); return M.bacaExcel(X, wb); };
@@ -120,6 +120,22 @@ uji('Rekap BPMP: ganda, batal, pembetulan, dan file yang ditolak', () => {
   const k = R.susun([eb(1, [[N1, 9e6, 157500, 'A', 'Normal'], [N1, 8e6, 120000, 'A', 'Pembetulan'], [N2, 8e6, 120000, 'B', 'Pembetulan'], [N3, 9e6, 157500, 'C', 'Normal'], [N3, 8e6, 120000, 'D', 'Pembetulan'], [N4, 9e6, 157500, 'E', 'Tidak Valid']])]);
   assert.deepEqual([siapa(k, N1).bruto, siapa(k, N1).n, siapa(k, N2).catatan.length, siapa(k, N3).n, k.info.batal, k.orang.length], [8e6, 1, 0, 2, 1, 3]); assert(/Normal dan BPMP Pembetulan/.test(siapa(k, N3).catatan[0].t));
   assert(/Tahun/.test(R.susun([a, eb(2, [[N1, 9e6, 157500]], '2025')]).salah)); assert(/SPT Masa/.test(R.susun([{ nama:'s', d:spt([barisSpt(N1, '21-100-01', 9e6, 1.75)]) }]).salah));
+});
+uji('Rekap BPMP instansi: DTP dan non-DTP di bulan yang sama tidak dianggap ganda, lalu tersimpan ke template instansi', () => {
+  const NI = require('../assets/instansi.js'), ter = b => R.pphTer('A', b).pph, bl = Array.from({ length:11 }, (_, i) => i + 1);
+  // N1 PPPK: gaji tiap bulan, THR sebesar gaji di Maret dan gaji ketiga belas di Juni. N2 PNS: DTP dan non-DTP tiap bulan dengan urutan acak, non-DTP Juli tidak ada. N3 PNS: hanya DTP, Mei terlewat.
+  const isi = m => { const a = [[N1, 8e6, ter(8e6), 'a' + m]]; if (m === 3) a.unshift([N1, 8e6, ter(8e6), 't' + m]); if (m === 6) a.unshift([N1, 81e5, ter(81e5), 't' + m]); const b = [[N2, 1e7, ter(1e7), 'd' + m], ...(m === 7 ? [] : [[N2, 6e6, ter(6e6), 'n' + m]])]; if (m % 2) b.reverse(); if (m !== 5) b.push([N3, 9e6, ter(9e6) + (m === 2 ? 500 : 0), 'g' + m]); return a.concat(b); };
+  const st = { [N1]:'PPPK', [N2]:'PNS', [N3]:'PNS' }, pilih = {}, r = R.susun(bl.map(m => eb(m, isi(m))), true), utama = o => NI.formulir(o.status) === 'A2' ? 'dtp' : 'non'; r.orang.forEach(o => { o.status = st[o.nik]; o.ptkp = 'TK/0'; }); R.bagi(r, utama, pilih);
+  const o1 = siapa(r, N1), o2 = siapa(r, N2), o3 = siapa(r, N3), bruto = (o, m, b) => o.sel[m].isi.filter(z => z.bagian === b).map(z => z.bruto);
+  assert.deepEqual([o1.dua, o1.catatan, o1.catatanBagian, bruto(o1, 6, 'non'), bruto(o1, 6, 'dtp'), r.info.ganda], [[3, 6], [], [], [8e6], [81e5], 0]); bl.forEach(m => assert.deepEqual([bruto(o2, m, 'dtp'), bruto(o2, m, 'non')], [[1e7], m === 7 ? [] : [6e6]], 'bulan ' + m));
+  assert(/non-DTP di Jul/.test(o2.catatanBagian[0].t)); assert.deepEqual(o3.lewat, [5]); assert.deepEqual([o2.gol, R.cocokkan(o2, 'TK/0').beda], [['A'], []]);
+  const ip = NI.dariRekap(r, 'Staf'), k = NI.bacaTemplate(X, X.read(T.templat(X, C.instansi, NI.lembar(ip), Object.assign({ masa:'', tanggal:'' }, r.p)).isi, { type:'array' })).ip, c = (m, n) => k.bulan[m].filter(q => q.CounterpartTin === n);
+  assert.deepEqual([c(3, N1).length, c(3, N1)[0].n1, c(3, N1)[0].d9, c(3, N1)[0]._status, c(3, N1)[0].Position], [1, '8000000', '8000000', 'PPPK', 'Staf']); assert.deepEqual([c(2, N2)[0].n1, c(2, N2)[0].d1, NI.namaJenis(c(2, N2)[0]), c(7, N2)[0].n1], ['6000000', '10000000', 'Campur', undefined]); assert.deepEqual([c(2, N3)[0]._dp, c(1, N3)[0]._dp, c(5, N3).length], [String(ter(9e6) + 500), undefined, 0]);
+  assert.equal(NI.turunkan(k, 3).BPMP.length, 5); const h = NI.turunkan(k, 3); assert.equal(h.BPMP.flatMap(q => q._cek).filter(q => q.lv === 'e').length, 0);
+  o2.sel[2].isi.forEach(z => { pilih[z.kunci] = R.lawan(z.bagian); }); R.bagi(r, utama, pilih); assert.deepEqual(bruto(o2, 2, 'non'), [1e7]); // pilihan pengguna menang
+  // converter DJP per bagian: bruto sama tidak digabung, sedangkan file bagian yang sama yang terbaca dua kali dihitung sekali
+  const djp = (nama, bagian) => ({ nama, bagian, d:buku(T.djp(X, C.BPMP, 'BPMP', [{ CounterpartTin:N1, StatusTaxExemption:'TK/0', Position:'Guru', Gross:'8000000' }], Object.assign({}, POKOK, { masa:'3', tanggal:'2026-03-31' })).isi) }), q = R.bagi(R.susun([djp('x', 'non'), djp('y', 'dtp'), djp('z', 'dtp')], true), () => 'non', {}); assert.deepEqual([q.orang[0].sel[3].n, q.info.ganda, q.orang[0].dugaan], [2, 1, []]);
+  assert.deepEqual(['BPMP_non-DTP_1', 'BPMP_DTP', 'BPMP'].map(R.tandaNama), ['non', 'dtp', '']); assert(/lebih dari satu|Instansi pemerintah/.test(siapa(R.susun([eb(3, isi(3))]), N1).catatan[0].t)); assert(/XML Instansi/.test(R.susun([{ nama:'t', d:buku(T.templat(X, C.instansi, NI.lembar(ip), r.p).isi) }]).salah));
 });
 uji('Rekap BPMP: converter DJP melengkapi PTKP, lalu semuanya tersimpan ke template', () => {
   const djp = m => ({ nama:'djp' + m, d:buku(T.djp(X, C.BPMP, 'BPMP', [{ CounterpartTin:N1, StatusTaxExemption:'K/1', Position:'Analis', Gross:'9000000' }], Object.assign({}, POKOK, { masa:String(m), tanggal:M.akhirBulan('2026', m) })).isi) });

@@ -177,6 +177,21 @@
     Object.values(ip.bulan).concat([ip.setahun]).forEach(a => a.forEach(cocokkanJenis)); return n;
   }
 
+  /* Rekap dari tab Cek BPMP Setahun (rekap.js) yang bagiannya sudah ditentukan. Satu baris per pegawai per bulan.
+     Bruto masuk ke Gaji Pokok, kecuali DTP PPPK ke kolom THR, karena BPMP tidak merincinya. PPh terbit ditulis hanya bila berbeda dari hitungan TER. */
+  function dariRekap(rekap, jabatan) {
+    const ip = baru(), t = rekap.p.nitku || rekap.p.tin + '000000'; Object.assign(ip.p, rekap.p);
+    rekap.orang.forEach(o => Object.keys(o.sel).forEach(m => {
+      const s = o.sel[m], z0 = s.isi[0], r = Object.assign(salin(z0.r, ['CounterpartTin', 'TaxObjectCode', 'WithholdingDate'], { _nama:o.nama, _status:o.status, StatusTaxExemption:o.ptkp || s.ptkp, Position:(s.isi.find(z => z.r.Position) || { r:{} }).r.Position || o.jabatan || jabatan || '' }), asalBaru(z0.r, { n1:z0.r._asal && z0.r._asal.kolom.Gross, d1:z0.r._asal && z0.r._asal.kolom.Gross }));
+      if (!kosong(z0.r.IDPlaceOfBusinessActivity) && z0.r.IDPlaceOfBusinessActivity !== t) r.IDPlaceOfBusinessActivity = z0.r.IDPlaceOfBusinessActivity;
+      ['non', 'dtp'].forEach(b => {
+        const a = s.isi.filter(z => z.bagian === b); if (!a.length) return; const x = b === 'non' ? 'n1' : o.status === 'PPPK' ? 'd9' : 'd1';
+        r[x] = String(+a.reduce((n, z) => n + z.bruto, 0).toFixed(2)); if (a.every(z => z.pph !== null)) { const pph = a.reduce((n, z) => n + z.pph, 0); if (bulanan(r, b === 'dtp').pph !== pph) r[b === 'non' ? '_np' : '_dp'] = String(pph); }
+      });
+      cocokkanJenis(r); ip.bulan[m].push(bawa(z0.r, r));
+    })); return ip;
+  }
+
   /* ---------- 4. KELUAR ---------- */
   /* Daftar lembar untuk TulisExcel.templat. Semua pegawai ikut ditulis di tab Hitung DTP. */
   /* Keterangan per bulan di sheet Mulai: baris pertama tabelnya baris 11, kolom H */
@@ -192,5 +207,5 @@
   function salinBulan(ip, dari, ke) {
     const P = peta(ip); let n = 0; ip.bulan[dari].forEach(r => { const q = P.get(r.CounterpartTin); if (q && q.akhir && bulanTerakhir(q.akhir) < ke) return; const o = {}; KOL.bulan.fields.forEach(f => { if (!kosong(r[f.x]) && !['_np', '_dp', 'd9', 'WithholdingDate'].includes(f.x)) o[f.x] = r[f.x]; }); ip.bulan[ke].push(bawa(r, o)); n++; }); return n;
   }
-  return { JENIS, jenis, jenisBawaan, namaJenis, tertutup, selMulai, KOL, TAB, STATUS, NON, DTP, KOMP, KURANG, PETA, formulir, baru, adaIsi, jumlah, bulanan, hitung, peta, turunkan, jumlahMasa, JUDUL_CATATAN, catatan, bacaTemplate, dariPns, dariDjp, tebak, lembar, salinBulan };
+  return { JENIS, jenis, jenisBawaan, namaJenis, tertutup, selMulai, KOL, TAB, STATUS, NON, DTP, KOMP, KURANG, PETA, formulir, baru, adaIsi, jumlah, bulanan, hitung, peta, turunkan, jumlahMasa, JUDUL_CATATAN, catatan, bacaTemplate, dariPns, dariDjp, dariRekap, tebak, lembar, salinBulan };
 });
