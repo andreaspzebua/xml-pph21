@@ -61,10 +61,10 @@
   }
   const bulanTerakhir = r => !r || kosong(r.TaxPeriodMonthEnd) ? 12 : /^\d+$/.test(r.TaxPeriodMonthEnd) && +r.TaxPeriodMonthEnd >= 1 && +r.TaxPeriodMonthEnd <= 12 ? +r.TaxPeriodMonthEnd : 0;
   const namaBulan = a => a.map(i => BULAN[i - 1]).join(', ');
-  /* Semua NIK beserta barisnya di setiap tab */
+  /* Semua NIK beserta barisnya di setiap tab. Di tab bulanan satu NIK boleh beberapa baris (satu baris per BPMP): bulan = baris pertama, rinci = semua barisnya. */
   function peta(ip) {
-    const P = new Map(), dari = n => { if (!P.has(n)) P.set(n, { nik:n, bulan:{}, setahun:null, akhir:null, ganda:[] }); return P.get(n); };
-    for (let m = 1; m <= 12; m++) ip.bulan[m].forEach(r => { if (!r.CounterpartTin) return; const q = dari(r.CounterpartTin); if (q.bulan[m]) q.ganda.push(r); else q.bulan[m] = r; });
+    const P = new Map(), dari = n => { if (!P.has(n)) P.set(n, { nik:n, bulan:{}, rinci:{}, setahun:null, akhir:null, ganda:[] }); return P.get(n); };
+    for (let m = 1; m <= 12; m++) ip.bulan[m].forEach(r => { if (!r.CounterpartTin) return; const q = dari(r.CounterpartTin); if (!q.bulan[m]) { q.bulan[m] = r; q.rinci[m] = []; } q.rinci[m].push(r); });
     ip.setahun.forEach(r => { if (r.CounterpartTin) { const q = dari(r.CounterpartTin); if (q.setahun) q.ganda.push(r); else q.setahun = r; } }); ip.akhir.forEach(r => { if (r.CounterpartTin) { const q = dari(r.CounterpartTin); if (q.akhir) q.ganda.push(r); else q.akhir = r; } });
     return P;
   }
@@ -74,8 +74,7 @@
     const P = peta(ip), h = { bulanan:[], akhir:[], BPMP:[], A1:[], A2:[], belum:[] };
     ip.bulan[m].forEach(r => {
       const q = P.get(r.CounterpartTin), e = q ? bulanTerakhir(q.akhir) : 12, terakhir = m === 12 ? !(e && e < 12) : e === m; if (terakhir && q) return;
-      const cek = [], ganda = q && q.ganda.includes(r), n = bulanan(r), d = bulanan(r, true), jadi = [];
-      if (ganda) cek.push(temuan('e', 'CounterpartTin', 'NIK ini ada dua kali di ' + BULAN[m - 1] + '.', 'Gabungkan dalam satu baris: penghasilan non-DTP di bagian non-DTP, penghasilan DTP di bagian DTP.'));
+      const cek = [], n = bulanan(r), d = bulanan(r, true), jadi = [];
       const xs = lebih(r); if (xs.length) cek.push(temuan('e', xs[0], pesanJenis(r) + '.', saranJenis)); if (!kosong(r._jenis) && !JENIS.some(z => z[0] === r._jenis)) cek.push(temuan('e', '_jenis', `Jenis Penghasilan "${r._jenis}" tidak dikenal.`, 'Pilih Campur, DTP, atau Non-DTP.'));
       if (!r._status) cek.push(temuan('e', '_status', 'Status kepegawaian belum diisi.', 'Status menentukan BPA1 atau BPA2 di masa terakhirnya.')); else if (!STATUS.includes(r._status)) cek.push(temuan('e', '_status', `Status kepegawaian "${r._status}" tidak dikenal.`, 'Pilih dari daftar.'));
       if (r._status === 'PPPK' && r._jenis !== 'dtp' && angka(r.d1) > 0) cek.push(temuan('w', 'd1', 'Gaji pokok PPPK diisi di bagian DTP.', 'PPh atas gaji PPPK umumnya dipotong dari pegawai (PMK 202/PMK.05/2020), jadi biasanya masuk non-DTP.'));
@@ -87,15 +86,15 @@
     });
     P.forEach((q, nik) => {
       const e = bulanTerakhir(q.akhir), w = q.akhir || {}, s = q.setahun; if (e ? e !== m || (!q.akhir && !q.bulan[12] && !s) : m !== 12) return;
-      const ak = e || 12, bl = Object.keys(q.bulan).map(Number), pakai = s && jumlah(s, KOMP) > 0, mulai = s && +s.TaxPeriodMonthStart >= 1 ? +s.TaxPeriodMonthStart : pakai ? 1 : bl[0] || 1, dalam = bl.filter(i => i >= mulai && i <= ak), baris = dalam.map(i => q.bulan[i]), semua = baris.concat(s ? [s] : []), balik = semua.slice().reverse(), awal = x => (semua.find(r => !kosong(r[x])) || {})[x] || '', ujung = x => (balik.find(r => !kosong(r[x])) || {})[x] || '';
+      const ak = e || 12, bl = Object.keys(q.bulan).map(Number), pakai = s && jumlah(s, KOMP) > 0, mulai = s && +s.TaxPeriodMonthStart >= 1 ? +s.TaxPeriodMonthStart : pakai ? 1 : bl[0] || 1, dalam = bl.filter(i => i >= mulai && i <= ak), baris = dalam.flatMap(i => q.rinci[i]), semua = baris.concat(s ? [s] : []), balik = semua.slice().reverse(), awal = x => (semua.find(r => !kosong(r[x])) || {})[x] || '', ujung = x => (balik.find(r => !kosong(r[x])) || {})[x] || '';
       const T = {}; KOMP.concat(KURANG).forEach(x => { T[x] = +(pakai ? angka(s[x]) : baris.reduce((t, r) => t + angka(r[x]), 0)).toFixed(2); });
-      const lalu = dtp => { const k = s && s[dtp ? '_dp' : '_np']; if (!kosong(k)) return +k; if (!jumlah(T, dtp ? DTP : NON)) return 0; const a = dalam.filter(i => i < ak); if (pakai && a.length < ak - mulai) return null; return a.reduce((t, i) => { const z = bulanan(q.bulan[i], dtp).pph; return t === null || z === null ? null : t + z; }, 0); };
+      const lalu = dtp => { const k = s && s[dtp ? '_dp' : '_np']; if (!kosong(k)) return +k; if (!jumlah(T, dtp ? DTP : NON)) return 0; const a = dalam.filter(i => i < ak); if (pakai && a.length < ak - mulai) return null; return a.flatMap(i => q.rinci[i]).reduce((t, r) => { const z = bulanan(r, dtp).pph; return t === null || z === null ? null : t + z; }, 0); };
       const st = ujung('_status'), k = formulir(st) || 'A2', disetahunkan = w.StatusOfWithholding === 'Annualized', dua = !kosong(w._neto1) || !kosong(w._pph1), nb = jumlah(T, NON), db = jumlah(T, DTP), kd = ujung('TaxObjectCode'), cek = [];
       const H = hitung({ nb, db, kurang:T.PensionContributionJhtThtFee + T.Zakat, mulai, akhir:ak, ptkp:awal('StatusTaxExemption'), kode:kd, disetahunkan, neto1:angka(w._neto1), pph1:angka(w._pph1), ns:lalu(false), ds:lalu(true) });
       const tambah = (...a) => cek.push(temuan(...a));
-      if (q.ganda.length) tambah('e', 'CounterpartTin', 'NIK ini ada lebih dari sekali di tab yang sama.', 'Satu pegawai cukup satu baris di setiap tab.');
+      if (q.ganda.length) tambah('e', 'CounterpartTin', 'NIK ini ada lebih dari sekali di tab yang sama.', 'Di tab Jumlah setahun dan Hitung DTP, satu pegawai cukup satu baris.');
       if (!formulir(st)) tambah('e', '_status', 'Status kepegawaian belum diisi.', 'Status menentukan BPA1 atau BPA2.');
-      const salahJenis = Object.keys(q.bulan).map(Number).filter(i => lebih(q.bulan[i]).length), diSetahun = s && lebih(s).length; if (salahJenis.length || diSetahun) tambah('e', 'SalaryPensionJhtTht', `${pesanJenis(salahJenis.length ? q.bulan[salahJenis[0]] : s)} di ${[salahJenis.length && namaBulan(salahJenis), diSetahun && 'Jumlah setahun'].filter(Boolean).join(' dan ')}.`, saranJenis);
+      const salahJenis = Object.keys(q.bulan).map(Number).filter(i => q.rinci[i].some(r => lebih(r).length)), diSetahun = s && lebih(s).length; if (salahJenis.length || diSetahun) tambah('e', 'SalaryPensionJhtTht', `${pesanJenis(salahJenis.length ? q.rinci[salahJenis[0]].find(r => lebih(r).length) : s)} di ${[salahJenis.length && namaBulan(salahJenis), diSetahun && 'Jumlah setahun'].filter(Boolean).join(' dan ')}.`, saranJenis);
       const bolong = []; for (let i = mulai; i <= ak; i++) if (!q.bulan[i]) bolong.push(i);
       if (!semua.length) tambah('e', 'SalaryPensionJhtTht', 'NIK ini tidak ada di tab bulanan.', 'Isi penghasilannya di tab bulanan, atau di tab Jumlah setahun.'); else if (semua.every(r => KOMP.every(x => kosong(r[x])))) tambah('e', 'SalaryPensionJhtTht', 'Penghasilannya belum diisi.', 'Isi jumlah setahunnya di tab Jumlah setahun, atau rinciannya di tab bulanan.'); else if (!pakai && bolong.length) tambah('w', 'SalaryPensionJhtTht', 'Pegawai ini tidak ada di ' + namaBulan(bolong) + '.', 'Bila bulan itu ada penghasilannya, isi dulu tab bulannya, atau isi tab Jumlah setahun.');
       if (pakai && baris.length) { const a = +baris.reduce((t, r) => t + jumlah(r, NON), 0).toFixed(2), b = +baris.reduce((t, r) => t + jumlah(r, DTP), 0).toFixed(2), beda = (x, y) => bolong.length ? x < y - 1 : Math.abs(x - y) >= 1; if (beda(nb, a) || beda(db, b)) tambah('w', 'SalaryPensionJhtTht', `Jumlah setahun tidak cocok dengan tab bulanan. Non-DTP ${rp(nb)} dan ${rp(a)}, DTP ${rp(db)} dan ${rp(b)}.`, 'Periksa pembagian DTP dan non-DTP di Jumlah setahun.'); }
@@ -108,7 +107,7 @@
       const as = q.akhir || q.bulan[ak] || s; o._asal = as && as._asal && Object.assign({}, as._asal); o._hilang = Object.assign({}, w._hilang, (semua.find(r => r._hilang && r._hilang.CounterpartTin) || {})._hilang ? { CounterpartTin:true } : {}); if (!Object.keys(o._hilang).length) delete o._hilang;
       o._cek = cek; o._cekUntuk = o.SalaryPensionJhtTht + '|' + o.TaxPeriodMonthStart + '|' + o.TaxPeriodMonthEnd; h[k].push(o); h.akhir.push({ nik, k, o, q, T, H, status:st, dua });
     });
-    const kini = new Set(ip.bulan[m].map(r => r.CounterpartTin)); if (m > 1) h.belum = ip.bulan[m - 1].filter(r => r.CounterpartTin && !kini.has(r.CounterpartTin) && !(P.get(r.CounterpartTin).akhir && bulanTerakhir(P.get(r.CounterpartTin).akhir) <= m));
+    const kini = new Set(ip.bulan[m].map(r => r.CounterpartTin)); if (m > 1) h.belum = ip.bulan[m - 1].filter(r => r.CounterpartTin && P.get(r.CounterpartTin).bulan[m - 1] === r && !kini.has(r.CounterpartTin) && !(P.get(r.CounterpartTin).akhir && bulanTerakhir(P.get(r.CounterpartTin).akhir) <= m));
     return h;
   }
   const jumlahMasa = (ip, m) => { const h = turunkan(ip, m); return { BPMP:h.BPMP.length, A1:h.A1.length, A2:h.A2.length }; };
@@ -175,7 +174,7 @@
     (hasil.BPMP || []).forEach(r => {
       const m = +(r.TaxPeriodMonth || p.masa), nik = r.CounterpartTin || ''; if (!ip.bulan[m]) { lepas(r, 'BPMP tanpa masa pajak tidak ikut dibaca'); return; }
       const i = m + '|' + nik; lihat[i] = (lihat[i] || 0) + 1; const st = kenal[nik] || pilih.status, dtp = dtp0 === 'urut' ? lihat[i] === 2 : dtp0 === 'dtp', x = dtp ? st === 'PPPK' ? 'd9' : 'd1' : 'n1', isiB = o => jumlah(o, dtp ? DTP : NON) > 0;
-      let o = ip.bulan[m].find(q => nik && q.CounterpartTin === nik && !isiB(q)); if (!o) { o = Object.assign(salin(r, ['CounterpartTin', 'StatusTaxExemption', 'Position', 'TaxObjectCode', 'WithholdingDate'], { _status:st }), asalBaru(r, { n1:r._asal && r._asal.kolom.Gross, d1:r._asal && r._asal.kolom.Gross })); if (!o.WithholdingDate && p.tanggal) o.WithholdingDate = p.tanggal; if (r.IDPlaceOfBusinessActivity && r.IDPlaceOfBusinessActivity !== p.tin + '000000') o.IDPlaceOfBusinessActivity = r.IDPlaceOfBusinessActivity; ip.bulan[m].push(bawa(r, o)); }
+      let o = lihat[i] > 1 ? null : ip.bulan[m].find(q => nik && q.CounterpartTin === nik && !isiB(q)); if (!o) { o = Object.assign(salin(r, ['CounterpartTin', 'StatusTaxExemption', 'Position', 'TaxObjectCode', 'WithholdingDate'], { _status:st }), asalBaru(r, { n1:r._asal && r._asal.kolom.Gross, d1:r._asal && r._asal.kolom.Gross })); if (!o.WithholdingDate && p.tanggal) o.WithholdingDate = p.tanggal; if (r.IDPlaceOfBusinessActivity && r.IDPlaceOfBusinessActivity !== p.tin + '000000') o.IDPlaceOfBusinessActivity = r.IDPlaceOfBusinessActivity; ip.bulan[m].push(bawa(r, o)); }
       o[x] = r.Gross || ''; periksaLain(r); n++;
     });
     ['A1', 'A2'].forEach(k => (hasil[k] || []).forEach(r => {
@@ -186,19 +185,17 @@
     Object.values(ip.bulan).concat([ip.setahun]).forEach(a => a.forEach(cocokkanJenis)); return n;
   }
 
-  /* Rekap dari tab Cek BPMP Setahun (rekap.js) yang bagiannya sudah ditentukan. Satu baris per pegawai per bulan.
+  /* Rekap dari tab Cek BPMP Setahun (rekap.js) yang bagiannya sudah ditentukan. Satu baris per BPMP, jadi NIK yang punya dua BPMP di bulan yang sama tetap dua baris.
      Bruto masuk ke Gaji Pokok, kecuali DTP PPPK ke kolom THR, karena BPMP tidak merincinya. PPh terbit ditulis hanya bila berbeda dari hitungan TER. */
   function dariRekap(rekap, jabatan) {
     const ip = baru(), t = rekap.p.nitku || rekap.p.tin + '000000'; Object.assign(ip.p, rekap.p);
-    rekap.orang.forEach(o => Object.keys(o.sel).forEach(m => {
-      const s = o.sel[m], z0 = s.isi[0], r = Object.assign(salin(z0.r, ['CounterpartTin', 'TaxObjectCode', 'WithholdingDate'], { _nama:o.nama, _status:o.status, StatusTaxExemption:o.ptkp || s.ptkp, Position:(s.isi.find(z => z.r.Position) || { r:{} }).r.Position || o.jabatan || jabatan || '' }), asalBaru(z0.r, { n1:z0.r._asal && z0.r._asal.kolom.Gross, d1:z0.r._asal && z0.r._asal.kolom.Gross }));
+    rekap.orang.forEach(o => Object.keys(o.sel).forEach(m => o.sel[m].isi.forEach(z0 => {
+      const s = o.sel[m], r = Object.assign(salin(z0.r, ['CounterpartTin', 'TaxObjectCode', 'WithholdingDate'], { _nama:o.nama, _status:o.status, StatusTaxExemption:o.ptkp || s.ptkp, Position:z0.r.Position || (s.isi.find(z => z.r.Position) || { r:{} }).r.Position || o.jabatan || jabatan || '' }), asalBaru(z0.r, { n1:z0.r._asal && z0.r._asal.kolom.Gross, d1:z0.r._asal && z0.r._asal.kolom.Gross }));
       if (!kosong(z0.r.IDPlaceOfBusinessActivity) && z0.r.IDPlaceOfBusinessActivity !== t) r.IDPlaceOfBusinessActivity = z0.r.IDPlaceOfBusinessActivity;
-      ['non', 'dtp'].forEach(b => {
-        const a = s.isi.filter(z => z.bagian === b); if (!a.length) return; const x = b === 'non' ? 'n1' : o.status === 'PPPK' ? 'd9' : 'd1';
-        r[x] = String(+a.reduce((n, z) => n + z.bruto, 0).toFixed(2)); if (a.every(z => z.pph !== null)) { const pph = a.reduce((n, z) => n + z.pph, 0); if (bulanan(r, b === 'dtp').pph !== pph) r[b === 'non' ? '_np' : '_dp'] = String(pph); }
-      });
+      const dtp = z0.bagian === 'dtp'; r[!dtp ? 'n1' : o.status === 'PPPK' ? 'd9' : 'd1'] = String(z0.bruto);
+      if (z0.pph !== null && bulanan(r, dtp).pph !== z0.pph) r[dtp ? '_dp' : '_np'] = String(z0.pph);
       cocokkanJenis(r); ip.bulan[m].push(bawa(z0.r, r));
-    })); return ip;
+    }))); return ip;
   }
 
   /* ---------- 4. KELUAR ---------- */

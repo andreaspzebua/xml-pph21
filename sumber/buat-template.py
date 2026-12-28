@@ -278,8 +278,11 @@ def instansi(BARIS=200):
     bawaan = lambda R: f'=IF({R("_status")}="","",' + ''.join(f'IF({R("_status")}="{st}","{LJ[j]}",' for st, j in IP['BAWAAN'].items()) + '""' + ')' * (len(IP['BAWAAN']) + 1)
     kol = lambda f, mula: {x['x']: L(mula + i) for i, x in enumerate(f)}
     bantu = [dict(x=x, l=l, t='bulat', g='Pembantu rumus, jangan diubah', hitung=1, h='') for x, l in [('_ms', 'Baris Jumlah Setahun'), ('_mp', 'Baris Jumlah Setahun Terisi'), ('_akh', 'Bulan Akhir'), ('_lm', 'Bulan Data Terakhir'), ('_kode', 'Kode'), ('_k1', 'Urutan BPA1'), ('_k2', 'Urutan BPA2')] + [(f'_m{i}', f'Baris {TAB[i]}') for i in range(12)]]
-    HK = KH + bantu; hb, hs, hh = kol(KB, 3), kol(KS, 2), kol(HK, 2)
+    # Satu NIK boleh beberapa baris dalam sebulan. Kunci berawalan huruf, karena SUMIF membaca NIK 16 digit sebagai angka 15 digit
+    KBB = KB + [dict(x=x, l=l, t='teks' if x == '_kunci' else 'bulat', g='Pembantu rumus, jangan diubah', hitung=1, h='') for x, l in (('_kunci', 'Kunci NIK'), ('_ke', 'Baris ke berapa'))]
+    HK = KH + bantu; hb, hs, hh = kol(KBB, 3), kol(KS, 2), kol(HK, 2)
     B = lambda i, x: f'{TAB[i]}!${hb[x]}${AWAL}:${hb[x]}${END}'
+    JB = lambda i, x, nik, baris: f'IF(ISNUMBER({baris}),SUMIF({B(i, "_kunci")},"N"&{nik},{B(i, x)}),0)'  # jumlah semua baris NIK itu di satu bulan
     S = lambda x: f"'{SET}'!${hs[x]}${AWAL}:${hs[x]}${END}"
     H = lambda x: f"'{HIT}'!${hh[x]}${AWAL}:${hh[x]}${END}"
     q = 30; pt = list(D['PTKP'].items())
@@ -294,8 +297,10 @@ def instansi(BARIS=200):
             n = R(NIK); cocok = f'MATCH({n},{H(NIK)},0)'; henti = f'IFERROR(IF(INDEX({H("TaxPeriodMonthEnd")},{cocok})="",12,INDEX({H("TaxPeriodMonthEnd")},{cocok})),0)'; akhir = f'IF({bpa1(R("_status"))},"BPA1","BPA2")'
             bp = f'IF(AND({R("_nb")}>0,{R("_db")}>0),"2 BPMP","BPMP")'
             dibuat = f'IF({henti}={m},{akhir},{bp})' if m < 12 else f'IF({henti}=0,{akhir}&", tambahkan ke {HIT}",IF({henti}<12,{bp},{akhir}))'
-            tambahan = jenis(R) + [f'IF({R("_nb")}+{R("_db")}<=0,"Isi penghasilan"', f'IF(SUMPRODUCT(--(${hb[NIK]}${AWAL}:${hb[NIK]}${END}={n}))>1,"NIK ganda di bulan ini"', f'IF(AND({henti}>0,{henti}<{m}),"Sudah lewat Bulan Terakhir"', f'IF(AND({R("_status")}="PPPK",{R("_jenis")}<>"{LJ["dtp"]}",N({R("d1")})>0),"Gaji PPPK biasanya non-DTP"']
-            o = {'_cek': cek(R, n, [x for x in KB if x.get('r') and x['x'] != NIK], tambahan, f'COUNTA({R("_nama")}:{R("Position")})', r), '_dibuat': f'=IF({n}="","",{dibuat})', '_jenis': bawaan(R)}
+            sama = '*'.join(f'(${hb[x]}${AWAL}:${hb[x]}${END}={R(x)})' for x in (NIK, '_nb', '_db')); kunci = f'${hb["_kunci"]}${AWAL}:${hb["_kunci"]}${END}'; banyak = f'COUNTIF({kunci},{R("_kunci")})'
+            dibuat = f'{dibuat}&IF({banyak}>1,", baris "&{R("_ke")}&" dari "&{banyak},"")'
+            tambahan = jenis(R) + [f'IF({R("_nb")}+{R("_db")}<=0,"Isi penghasilan"', f'IF(SUMPRODUCT({sama})>1,"Ada baris yang sama persis"', f'IF(AND({henti}>0,{henti}<{m}),"Sudah lewat Bulan Terakhir"', f'IF(AND({R("_status")}="PPPK",{R("_jenis")}<>"{LJ["dtp"]}",N({R("d1")})>0),"Gaji PPPK biasanya non-DTP"']
+            o = {'_cek': cek(R, n, [x for x in KB if x.get('r') and x['x'] != NIK], tambahan, f'COUNTA({R("_nama")}:{R("Position")})', r), '_dibuat': f'=IF({n}="","",{dibuat})', '_jenis': bawaan(R), '_kunci': f'=IF({n}="","","N"&{n})', '_ke': f'=IF({n}="","",COUNTIF(${hb["_kunci"]}${AWAL}:{R("_kunci")},{R("_kunci")}))'}
             for ks, nb, nt, np in ((NON, '_nb', '_nt', '_np'), (DTP, '_db', '_dt', '_dp')):
                 gol = f'INDEX({kg},MATCH({R("StatusTaxExemption")},{kp},0))'
                 o[nb] = f'=IF({n}="","",SUM({R(ks[0])}:{R(ks[-1])}))'
@@ -309,9 +314,9 @@ def instansi(BARIS=200):
     def rumus_hitung(R, r):
         n = R(NIK); ak = R('_akh'); ada = lambda f: f'=IF({n}="","",IF(AND({R("_lm")}=0,{R("_ms")}=""),"",{f}))'; ms, mp = R('_ms'), R('_mp'); awal = f'IF({R("_mulai")}="",1,{R("_mulai")})'
         # Jumlah setahun dipakai bila penghasilannya terisi; selain itu tab bulanan dijumlahkan sampai bulan terakhir
-        jml = lambda xs: f'IF({mp}<>"",' + '+'.join(f'N(INDEX({S(x)},{mp}))' for x in xs) + ',' + '+'.join(f'IFERROR(N(INDEX({B(i, x)},{R(f"_m{i}")})),0)' for x in xs for i in range(12)) + ')'
+        jml = lambda xs: f'IF({mp}<>"",' + '+'.join(f'N(INDEX({S(x)},{mp}))' for x in xs) + ',' + '+'.join(JB(i, x, n, R(f'_m{i}')) for x in xs for i in range(12)) + ')'
         # Bruto setahun diketik tetapi bulan sebelumnya tidak lengkap: PPh-nya tidak ditebak, KB/LB dikosongkan
-        pph = lambda x, bruto: f'IF(IF({ms}="","",INDEX({S(x)},{ms})&"")<>"",N(INDEX({S(x)},{ms})),IF({bruto}=0,0,IF(AND({mp}<>"",COUNT({R("_m0")}:{R("_m11")})-({R("_lm")}={ak})<{ak}-{awal}),"",' + '+'.join(f'IFERROR(N(INDEX({B(i, x)},{R(f"_m{i}")}))*({i + 1}<{ak}),0)' for i in range(11)) + ')))'
+        pph = lambda x, bruto: f'IF(IF({ms}="","",INDEX({S(x)},{ms})&"")<>"",N(INDEX({S(x)},{ms})),IF({bruto}=0,0,IF(AND({mp}<>"",COUNT({R("_m0")}:{R("_m11")})-({R("_lm")}={ak})<{ak}-{awal}),"",' + '+'.join(f'{JB(i, x, n, R(f"_m{i}"))}*({i + 1}<{ak})' for i in range(11)) + ')))'
         pilih = lambda x, urut: f'IF(N({urut})=0,INDEX({S(x)},{ms}),CHOOSE({urut},' + ','.join(f'INDEX({B(i, x)},{R(f"_m{i}")})' for i in range(12)) + '))'
         bulan1 = '0'
         for i in reversed(range(12)): bulan1 = f'IF(ISNUMBER({R(f"_m{i}")}),{i + 1},{bulan1})'
@@ -332,8 +337,9 @@ def instansi(BARIS=200):
              **{f'_k{j}': ada(f'IF({R("_form")}="BPA{j}",COUNTIF(${hh["_form"]}${AWAL}:{R("_form")},"BPA{j}"),"")') for j in (1, 2)}}
         return o
     for i, t in enumerate(TAB):
-        ket = 'Isi bagian NON-DTP, bagian DTP, atau keduanya, bulan ini saja. Bila keduanya terisi, pegawai mendapat dua BPMP dengan TER masing-masing.' + ('' if i < 11 else f' Desember tidak dibuatkan BPMP, hasilnya ada di tab {HIT}.')
-        b.lembar(t, f'Penghasilan bulan {D["B"][i]}', ket, KB, rumus_bulan(i), BARIS, 'OTOMATIS\nBPA1 atau BPA2 bila ini bulan terakhirnya', tab=TINTA if i < 11 else KORAL, kunci=KUNCI)
+        ket = 'Isi bagian NON-DTP, bagian DTP, atau keduanya, bulan ini saja. Bila keduanya terisi, pegawai mendapat dua BPMP dengan TER masing-masing. NIK yang sama boleh ditulis lagi di baris lain: satu baris menjadi BPMP tersendiri.' + ('' if i < 11 else f' Desember tidak dibuatkan BPMP, hasilnya ada di tab {HIT}.')
+        w = b.lembar(t, f'Penghasilan bulan {D["B"][i]}', ket, KBB, rumus_bulan(i), BARIS, 'OTOMATIS\nBPA1 atau BPA2 bila ini bulan terakhirnya', tab=TINTA if i < 11 else KORAL, kunci=KUNCI)
+        for x in ('_kunci', '_ke'): w.column_dimensions[hb[x]].hidden = True
     b.lembar(SET, 'Jumlah setahun (cara cepat membuat BPA1 dan BPA2)', 'Isi di sini saja bila BPMP sudah dibuat di Coretax: BPA1 dan BPA2 terisi sendiri, tab bulanan boleh kosong. Bila tab bulanan juga terisi, angka di sini yang dipakai.', KS, rumus_setahun, BARIS, tab=KORAL, kunci=KUNCI)
     w = b.lembar(HIT, 'Hitung DTP dan non-DTP di masa pajak terakhir', 'NIK dari tab Jumlah setahun masuk sendiri. Bila memakai tab bulanan, salin NIK-nya ke sini. Kode A6 sampai A14 mengikuti format catatan di Lampiran PER-11/PJ/2025.', HK, rumus_hitung, BARIS, tab=KORAL)
     uang = '#,##0;[Red](#,##0);0'
@@ -353,7 +359,7 @@ def instansi(BARIS=200):
              [U('sd', 'Dipotong dan DTP Sebelumnya', 'PPh'), U('kr', 'KB / (LB) Masa Terakhir', 'PPh'), U('kp', 'Bagian Pegawai', 'PPh', 'Minus dikembalikan ke pegawai.'), U('kd', 'Bagian DTP', 'PPh', 'Minus tidak dikembalikan.')]
         def rumus(R, r):
             u = f'ROW()-{AWAL - 1}'; mt = f'MATCH({u},{H(f"_k{k}")},0)'; hv = lambda x: f'INDEX({H(x)},$A{r})'; ada = lambda f: f'=IF($A{r}="","",{f})'
-            jum = lambda xs: f'IF({hv("_mp")}<>"",' + '+'.join(f'N(INDEX({S(x)},{hv("_mp")}))' for x in xs) + ',' + '+'.join(f'IFERROR(N(INDEX({B(i, x)},{hv(f"_m{i}")})),0)' for x in xs for i in range(12)) + ')'
+            jum = lambda xs: f'IF({hv("_mp")}<>"",' + '+'.join(f'N(INDEX({S(x)},{hv("_mp")}))' for x in xs) + ',' + '+'.join(JB(i, x, f'$B{r}', hv(f'_m{i}')) for x in xs for i in range(12)) + ')'
             # Kelompok terbesar dihitung sebagai sisa agar rumusnya tidak melewati batas panjang rumus Excel
             besar = max(peta, key=lambda x: len(peta[x])); isi_ = {x: ada(jum(v)) if x != besar else ada(hv('_ab') + ''.join(f'-{R(y)}' for y in peta if y != besar)) for x, v in peta.items()}
             jab = f'IF({hv("_lm")}=0,INDEX({S("Position")},{hv("_ms")}),CHOOSE({hv("_lm")},' + ','.join(f'INDEX({B(i, "Position")},{hv(f"_m{i}")})' for i in range(12)) + '))&""'
@@ -374,10 +380,10 @@ def instansi(BARIS=200):
         for i in (7, 10, 13): w[f'{L(2 + i)}{r}'].number_format = uang
     def rekap(r0):
         m = b.m; b.bab(r0, '2. Buka tab bulan yang mau diisi (jumlahnya terisi sendiri)')
-        for i, t in enumerate(['Tab', 'Isi', 'Pegawai', 'Punya 2 BPMP', 'PPh dipotong pegawai', 'PPh DTP', 'Keterangan']):
+        for i, t in enumerate(['Tab', 'Isi', 'Pegawai', 'Punya 2 BPMP atau lebih', 'PPh dipotong pegawai', 'PPh DTP', 'Keterangan']):
             c = m.cell(r0 + 1, 2 + i, t); c.font = huruf(bold=True, color='FFFFFF'); c.fill = isi(TINTA); c.alignment = kiri
         for i, t in enumerate(TAB):
-            r = r0 + 2 + i; b.tautan(r, t); m.cell(r, 3, f'BPMP {D["B"][i]}' if i < 11 else f'Dihitung di tab {HIT}'); m.cell(r, 4, f'=SUMPRODUCT(--({B(i, NIK)}<>""))'); m.cell(r, 5, f'=COUNTIF({TAB[i]}!$B${AWAL}:$B${END},"2 BPMP")'); m.cell(r, 6, f'=SUM({B(i, "_np")})'); m.cell(r, 7, f'=SUM({B(i, "_dp")})')
+            r = r0 + 2 + i; b.tautan(r, t); m.cell(r, 3, f'BPMP {D["B"][i]}' if i < 11 else f'Dihitung di tab {HIT}'); m.cell(r, 4, f'=COUNTIF({B(i, "_ke")},1)'); m.cell(r, 5, f'=COUNTIF({TAB[i]}!$B${AWAL}:$B${END},"2 BPMP")+COUNTIF({B(i, "_ke")},2)'); m.cell(r, 6, f'=SUM({B(i, "_np")})'); m.cell(r, 7, f'=SUM({B(i, "_dp")})')
             c = m.cell(r, 8); c.fill = isi(KERTAS); c.alignment = kiri; c.number_format = '@'
             for c in range(2, 9): m.cell(r, c).border = kotak
             for c in (6, 7): m.cell(r, c).number_format = '#,##0'
