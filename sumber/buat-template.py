@@ -294,7 +294,7 @@ def instansi(BARIS=200):
             n = R(NIK); cocok = f'MATCH({n},{H(NIK)},0)'; henti = f'IFERROR(IF(INDEX({H("TaxPeriodMonthEnd")},{cocok})="",12,INDEX({H("TaxPeriodMonthEnd")},{cocok})),0)'; akhir = f'IF({bpa1(R("_status"))},"BPA1","BPA2")'
             bp = f'IF(AND({R("_nb")}>0,{R("_db")}>0),"2 BPMP","BPMP")'
             dibuat = f'IF({henti}={m},{akhir},{bp})' if m < 12 else f'IF({henti}=0,{akhir}&", tambahkan ke {HIT}",IF({henti}<12,{bp},{akhir}))'
-            tambahan = jenis(R) + [f'IF({R("_nb")}+{R("_db")}<=0,"Isi penghasilan"', f'IF(SUMPRODUCT(--(${hb[NIK]}${AWAL}:${hb[NIK]}${END}={n}))>1,"NIK ganda di bulan ini"', f'IF(AND({henti}>0,{henti}<{m}),"Sudah lewat Bulan Terakhir"', f'IF(AND({R("_status")}="PPPK",N({R("d1")})>0),"Gaji PPPK biasanya non-DTP"']
+            tambahan = jenis(R) + [f'IF({R("_nb")}+{R("_db")}<=0,"Isi penghasilan"', f'IF(SUMPRODUCT(--(${hb[NIK]}${AWAL}:${hb[NIK]}${END}={n}))>1,"NIK ganda di bulan ini"', f'IF(AND({henti}>0,{henti}<{m}),"Sudah lewat Bulan Terakhir"', f'IF(AND({R("_status")}="PPPK",{R("_jenis")}<>"{LJ["dtp"]}",N({R("d1")})>0),"Gaji PPPK biasanya non-DTP"']
             o = {'_cek': cek(R, n, [x for x in KB if x.get('r') and x['x'] != NIK], tambahan, f'COUNTA({R("_nama")}:{R("Position")})', r), '_dibuat': f'=IF({n}="","",{dibuat})', '_jenis': bawaan(R)}
             for ks, nb, nt, np in ((NON, '_nb', '_nt', '_np'), (DTP, '_db', '_dt', '_dp')):
                 gol = f'INDEX({kg},MATCH({R("StatusTaxExemption")},{kp},0))'
@@ -304,13 +304,14 @@ def instansi(BARIS=200):
             return o
         return f
     def rumus_setahun(R, r):
-        n = R(NIK); return {'_cek': cek(R, n, [], jenis(R) + [f'IF(SUMPRODUCT(--(${hs[NIK]}${AWAL}:${hs[NIK]}${END}={n}))>1,"NIK ganda"', f'IF(ISNA(MATCH({n},{H(NIK)},0)),"Tambahkan ke {HIT}"'], f'COUNTA({R("_nama")}:{R("d9")})-3*({n}="")', r), '_jenis': bawaan(R),
+        n = R(NIK); return {'_cek': cek(R, n, [], jenis(R) + [f'IF(SUMPRODUCT(--(${hs[NIK]}${AWAL}:${hs[NIK]}${END}={n}))>1,"NIK ganda"', f'IF(ISNA(MATCH({n},{H(NIK)},0)),"Tambahkan ke {HIT}"', f'IF(N(INDEX({H("_ab")},MATCH({n},{H(NIK)},0)))=0,"Isi penghasilan setahun"'], f'SUMPRODUCT(LEN({R("_nama")}:{R("d9")}))', r), '_jenis': bawaan(R),
             **{t: f'=IF({n}="","",SUM({R(k[0])}:{R(k[-1])}))' for t, k in (('_nb', NON), ('_db', DTP))}}
     def rumus_hitung(R, r):
         n = R(NIK); ak = R('_akh'); ada = lambda f: f'=IF({n}="","",IF(AND({R("_lm")}=0,{R("_ms")}=""),"",{f}))'; ms, mp = R('_ms'), R('_mp'); awal = f'IF({R("_mulai")}="",1,{R("_mulai")})'
         # Jumlah setahun dipakai bila penghasilannya terisi; selain itu tab bulanan dijumlahkan sampai bulan terakhir
         jml = lambda xs: f'IF({mp}<>"",' + '+'.join(f'N(INDEX({S(x)},{mp}))' for x in xs) + ',' + '+'.join(f'IFERROR(N(INDEX({B(i, x)},{R(f"_m{i}")})),0)' for x in xs for i in range(12)) + ')'
-        pph = lambda x: f'IF(IF({ms}="","",INDEX({S(x)},{ms})&"")<>"",N(INDEX({S(x)},{ms})),' + '+'.join(f'IFERROR(N(INDEX({B(i, x)},{R(f"_m{i}")}))*({i + 1}<{ak}),0)' for i in range(11)) + ')'
+        # Bruto setahun diketik tetapi bulan sebelumnya tidak lengkap: PPh-nya tidak ditebak, KB/LB dikosongkan
+        pph = lambda x, bruto: f'IF(IF({ms}="","",INDEX({S(x)},{ms})&"")<>"",N(INDEX({S(x)},{ms})),IF({bruto}=0,0,IF(AND({mp}<>"",COUNT({R("_m0")}:{R("_m11")})-({R("_lm")}={ak})<{ak}-{awal}),"",' + '+'.join(f'IFERROR(N(INDEX({B(i, x)},{R(f"_m{i}")}))*({i + 1}<{ak}),0)' for i in range(11)) + ')))'
         pilih = lambda x, urut: f'IF(N({urut})=0,INDEX({S(x)},{ms}),CHOOSE({urut},' + ','.join(f'INDEX({B(i, x)},{R(f"_m{i}")})' for i in range(12)) + '))'
         bulan1 = '0'
         for i in reversed(range(12)): bulan1 = f'IF(ISNUMBER({R(f"_m{i}")}),{i + 1},{bulan1})'
@@ -319,22 +320,22 @@ def instansi(BARIS=200):
         pkp = lambda net: f'ROUNDDOWN(ROUND(MAX(0,({net})*IF({th},12/{bln},1)-{ptkp(R("_ptkp"))})/1000,6),0)*1000'; pajak = lambda k: f'ROUND({lapis(k)}*IF({th},{bln}/12,1),0)'; dua = f'COUNT({R("_neto1")},{R("_pph1")})'
         bolong = f'COUNT({R("_m0")}:{R("_m11")})<>{bln}'
         tambahan = [f'IF(AND({R("_lm")}=0,{ms}=""),"NIK tidak ada di tab bulanan"', f'IF(SUMPRODUCT(--(${hh[NIK]}${AWAL}:${hh[NIK]}${END}={n}))>1,"NIK ganda"', f'IF({R("_status")}="","Isi status kepegawaian"', f'IF(ISERROR({R("_ap")}),"Periksa PTKP"',
-            f'IF(AND({dua}>0,{R("_form")}="BPA1"),"Dua instansi: bukan untuk PPPK"', f'IF(AND({dua}>0,{R("_bb")}>0),"Dua instansi: harus semua DTP"', f'IF(AND({dua}>0,{th}),"Dua instansi: jangan disetahunkan"', f'IF(AND({dua}>0,OR({dua}<2,{R("PrevWhTaxSlip")}="")),"Lengkapi data BPA2 gaji pokok"', f'IF(AND({dua}=0,{R("PrevWhTaxSlip")}<>""),"Isi neto dan PPh BPA2 itu"', f'IF(AND({mp}="",{bolong}),"Ada bulan yang kosong"',
-            f'IF(AND({mp}<>"",{bolong},IF({ms}="",FALSE,INDEX({S("_np")},{ms})&INDEX({S("_dp")},{ms})="")),"Isi PPh BPMP sebelumnya"']
-        o = {'_cek': cek(R, n, [], tambahan, f'COUNTA({n},{R("TaxPeriodMonthEnd")})', r), '_akh': f'=IF({n}="","",IF({R("TaxPeriodMonthEnd")}="",12,{R("TaxPeriodMonthEnd")}))', '_ms': f'=IF({n}="","",IFERROR(MATCH({n},{S(NIK)},0),""))', '_mp': f'=IF({n}="","",IF({ms}="","",IF(N(INDEX({S("_nb")},{ms}))+N(INDEX({S("_db")},{ms}))>0,{ms},"")))',
+            f'IF(AND({dua}>0,{R("_form")}="BPA1"),"Dua instansi: bukan untuk PPPK"', f'IF(AND({dua}>0,{R("_bb")}>0),"Dua instansi: harus semua DTP"', f'IF(AND({dua}>0,{th}),"Dua instansi: jangan disetahunkan"', f'IF(AND({dua}>0,OR({dua}<2,{R("PrevWhTaxSlip")}="")),"Lengkapi data BPA2 gaji pokok"', f'IF(AND({dua}=0,{R("PrevWhTaxSlip")}<>""),"Isi neto dan PPh BPA2 itu"', f'IF({R("_ab")}=0,"Isi penghasilan setahun"', f'IF(AND({mp}="",{bolong}),"Ada bulan yang kosong"']
+        o = {'_cek': cek(R, n, [], tambahan, f'LEN({n}&{R("TaxPeriodMonthEnd")})', r), NIK: f'=IF(INDEX({S(NIK)},ROW()-{AWAL - 1})="","",INDEX({S(NIK)},ROW()-{AWAL - 1}))',
+             **{x: f'=IF({n}="","",IF({ms}="","",IF(INDEX({S(x)},{ms})="","",INDEX({S(x)},{ms}))))' for x in ('TaxPeriodMonthEnd', 'CounterpartNipNrp', 'CounterpartRank')}, '_akh': f'=IF({n}="","",IF({R("TaxPeriodMonthEnd")}="",12,{R("TaxPeriodMonthEnd")}))', '_ms': f'=IF({n}="","",IFERROR(MATCH({n},{S(NIK)},0),""))', '_mp': f'=IF({n}="","",IF({ms}="","",IF(N(INDEX({S("_nb")},{ms}))+N(INDEX({S("_db")},{ms}))>0,{ms},"")))',
              **{f'_m{i}': f'=IF({n}="","",IF({i + 1}>{ak},"",IFERROR(MATCH({n},{B(i, NIK)},0),"")))' for i in range(12)}, '_lm': f'=IF({n}="","",MAX(' + ','.join(f'IF(ISNUMBER({R(f"_m{i}")}),{i + 1},0)' for i in range(12)) + '))',
-             '_mulai': ada(f'IF(IF({ms}="",0,N(INDEX({S("TaxPeriodMonthStart")},{ms})))>0,INDEX({S("TaxPeriodMonthStart")},{ms}),MAX(1,{bulan1}))'), '_nama': ada(pilih('_nama', R('_lm')) + '&""'), '_status': ada(pilih('_status', R('_lm')) + '&""'), '_kode': ada(pilih('TaxObjectCode', R('_lm')) + '&""'), '_ptkp': ada(pilih('StatusTaxExemption', f'({bulan1})') + '&""'), '_form': ada(f'IF({bpa1(R("_status"))},"BPA1","BPA2")'),
+             '_mulai': ada(f'IF(IF({ms}="",0,N(INDEX({S("TaxPeriodMonthStart")},{ms})))>0,INDEX({S("TaxPeriodMonthStart")},{ms}),IF({mp}<>"",1,MAX(1,{bulan1})))'), '_nama': ada(pilih('_nama', R('_lm')) + '&""'), '_status': ada(pilih('_status', R('_lm')) + '&""'), '_kode': ada(pilih('TaxObjectCode', R('_lm')) + '&""'), '_ptkp': ada(pilih('StatusTaxExemption', f'({bulan1})') + '&""'), '_form': ada(f'IF({bpa1(R("_status"))},"BPA1","BPA2")'),
              '_ab': ada(jml(['_nb', '_db'])), '_aj': ada(biaya(R('_ab'))), '_iz': ada(jml([NOL, 'Zakat'])), '_an': ada(f'{R("_ab")}-{R("_aj")}-{R("_iz")}+N({R("_neto1")})'), '_ak': ada(pkp(R('_an'))), '_ap': ada(f'{pajak(R("_ak"))}-N({R("_pph1")})'),
-             '_bb': ada(jml(['_nb'])), '_bj': ada(biaya(R('_bb'))), '_bk': ada(pkp(f'{R("_bb")}-{R("_bj")}-{R("_iz")}')), '_bp': ada(pajak(R('_bk'))), '_bs': ada(pph('_np')), '_bl': ada(f'{R("_bp")}-{R("_bs")}'),
-             '_dp': ada(f'{R("_ap")}-{R("_bp")}'), '_ds': ada(pph('_dp')), '_dl': ada(f'{R("_dp")}-{R("_ds")}'), '_jum': ada(f'{R("_bl")}+{R("_dl")}'),
-             '_t1': ada(f'IF({R("_bl")}>0,"Potong "&FIXED({R("_bl")},0),IF({R("_bl")}<0,"Kembalikan "&FIXED(-{R("_bl")},0),"Nihil"))'), '_t2': ada(f'IF({R("_dl")}>0,"Tambahan DTP "&FIXED({R("_dl")},0),IF({R("_dl")}<0,"LB DTP "&FIXED(-{R("_dl")},0)&", tidak dikembalikan","Nihil"))'),
+             '_bb': ada(jml(['_nb'])), '_bj': ada(biaya(R('_bb'))), '_bk': ada(pkp(f'{R("_bb")}-{R("_bj")}-{R("_iz")}')), '_bp': ada(pajak(R('_bk'))), '_bs': ada(pph('_np', R('_bb'))), '_bl': ada(f'IF({R("_bs")}="","",{R("_bp")}-{R("_bs")})'),
+             '_dp': ada(f'{R("_ap")}-{R("_bp")}'), '_ds': ada(pph('_dp', f'({R("_ab")}-{R("_bb")})')), '_dl': ada(f'IF({R("_ds")}="","",{R("_dp")}-{R("_ds")})'), '_jum': ada(f'IF(OR({R("_bl")}="",{R("_dl")}=""),"",{R("_bl")}+{R("_dl")})'),
+             '_t1': ada(f'IF({R("_bl")}="","Lihat KB/LB di Coretax",IF({R("_bl")}>0,"Potong "&FIXED({R("_bl")},0),IF({R("_bl")}<0,"Kembalikan "&FIXED(-{R("_bl")},0),"Nihil")))'), '_t2': ada(f'IF({R("_dl")}="","Lihat KB/LB di Coretax",IF({R("_dl")}>0,"Tambahan DTP "&FIXED({R("_dl")},0),IF({R("_dl")}<0,"LB DTP "&FIXED(-{R("_dl")},0)&", tidak dikembalikan","Nihil")))'),
              **{f'_k{j}': ada(f'IF({R("_form")}="BPA{j}",COUNTIF(${hh["_form"]}${AWAL}:{R("_form")},"BPA{j}"),"")') for j in (1, 2)}}
         return o
     for i, t in enumerate(TAB):
         ket = 'Isi bagian NON-DTP, bagian DTP, atau keduanya, bulan ini saja. Bila keduanya terisi, pegawai mendapat dua BPMP dengan TER masing-masing.' + ('' if i < 11 else f' Desember tidak dibuatkan BPMP, hasilnya ada di tab {HIT}.')
         b.lembar(t, f'Penghasilan bulan {D["B"][i]}', ket, KB, rumus_bulan(i), BARIS, 'OTOMATIS\nBPA1 atau BPA2 bila ini bulan terakhirnya', tab=TINTA if i < 11 else KORAL, kunci=KUNCI)
-    b.lembar(SET, 'Jumlah setahun (hanya bila tab bulanan tidak lengkap)', 'Boleh dikosongkan. Untuk yang baru memakai file ini di tengah tahun: angka di sini menggantikan penjumlahan tab bulanan pegawai itu.', KS, rumus_setahun, BARIS, tab=ABU, kunci=KUNCI)
-    w = b.lembar(HIT, 'Hitung DTP dan non-DTP di masa pajak terakhir', 'Salin semua NIK ke sini. Kode A6 sampai A14 mengikuti format catatan di Lampiran PER-11/PJ/2025.', HK, rumus_hitung, BARIS, tab=KORAL)
+    b.lembar(SET, 'Jumlah setahun (cara cepat membuat BPA1 dan BPA2)', 'Isi di sini saja bila BPMP sudah dibuat di Coretax: BPA1 dan BPA2 terisi sendiri, tab bulanan boleh kosong. Bila tab bulanan juga terisi, angka di sini yang dipakai.', KS, rumus_setahun, BARIS, tab=KORAL, kunci=KUNCI)
+    w = b.lembar(HIT, 'Hitung DTP dan non-DTP di masa pajak terakhir', 'NIK dari tab Jumlah setahun masuk sendiri. Bila memakai tab bulanan, salin NIK-nya ke sini. Kode A6 sampai A14 mengikuti format catatan di Lampiran PER-11/PJ/2025.', HK, rumus_hitung, BARIS, tab=KORAL)
     uang = '#,##0;[Red](#,##0);0'
     for r in range(AWAL, AWAL + BARIS):
         for x in ('_bl', '_dl', '_jum'): w[f'{hh[x]}{r}'].number_format = uang
@@ -356,10 +357,10 @@ def instansi(BARIS=200):
             # Kelompok terbesar dihitung sebagai sisa agar rumusnya tidak melewati batas panjang rumus Excel
             besar = max(peta, key=lambda x: len(peta[x])); isi_ = {x: ada(jum(v)) if x != besar else ada(hv('_ab') + ''.join(f'-{R(y)}' for y in peta if y != besar)) for x, v in peta.items()}
             jab = f'IF({hv("_lm")}=0,INDEX({S("Position")},{hv("_ms")}),CHOOSE({hv("_lm")},' + ','.join(f'INDEX({B(i, "Position")},{hv(f"_m{i}")})' for i in range(12)) + '))&""'
-            o = {'_cek': f'=IFERROR({mt},"")', 'nik': ada(hv(NIK)), 'nama': ada(hv('_nama')), 'ptkp': ada(hv('_ptkp')), 'jab': ada(jab), 'mul': ada(hv('_mulai')), 'akh': ada(hv('_akh')), **isi_, 'bru': ada(hv('_ab')), 'bj': ada(hv('_aj')), 'iur': ada(jum([NOL])), 'zak': ada(jum(['Zakat'])), 'net': ada(f'{R("bru")}-{R("bj")}-{R("iur")}-{R("zak")}'), 'pt': ada(ptkp(hv('_ptkp'))), 'pk': ada(hv('_ak')), 'tr': ada(f'{hv("_ap")}+N({hv("_pph1")})'), 'sd': ada(f'{hv("_bs")}+{hv("_ds")}'), 'kr': ada(hv('_jum')), 'kp': ada(hv('_bl')), 'kd': ada(hv('_dl'))}
+            o = {'_cek': f'=IFERROR({mt},"")', 'nik': ada(hv(NIK)), 'nama': ada(hv('_nama')), 'ptkp': ada(hv('_ptkp')), 'jab': ada(jab), 'mul': ada(hv('_mulai')), 'akh': ada(hv('_akh')), **isi_, 'bru': ada(hv('_ab')), 'bj': ada(hv('_aj')), 'iur': ada(jum([NOL])), 'zak': ada(jum(['Zakat'])), 'net': ada(f'{R("bru")}-{R("bj")}-{R("iur")}-{R("zak")}'), 'pt': ada(ptkp(hv('_ptkp'))), 'pk': ada(hv('_ak')), 'tr': ada(f'{hv("_ap")}+N({hv("_pph1")})'), 'sd': ada(f'IF(OR({hv("_bs")}="",{hv("_ds")}=""),"",{hv("_bs")}+{hv("_ds")})'), 'kr': ada(hv('_jum')), 'kp': ada(hv('_bl')), 'kd': ada(hv('_dl'))}
             if k == 2: o.update({'n1': ada(f'N({hv("_neto1")})'), 'p1': ada(f'N({hv("_pph1")})')})
             return o
-        w = b.lembar(nm, f'{nm} masa pajak terakhir', f'Terisi sendiri dari tab {HIT}, untuk mencocokkan dengan Coretax. Tidak perlu mengetik di sini.', ks, rumus, BARIS, tab=KORAL, jelas=False); judul_b(w)
+        w = b.lembar(nm, f'{nm} masa pajak terakhir', f'Terisi sendiri dari tab {SET} atau tab bulanan, untuk mencocokkan dengan Coretax. Jangan mengetik di sini, karena tidak ikut terbaca. KB/LB kosong berarti PPh BPMP sebelumnya belum ada di file ini.', ks, rumus, BARIS, tab=KORAL, jelas=False); judul_b(w)
         for r in range(AWAL, AWAL + BARIS):
             for x in ('kr', 'kp', 'kd'): w[f'{kol(ks, 2)[x]}{r}'].number_format = uang
     bpa(1); bpa(2)
@@ -367,7 +368,7 @@ def instansi(BARIS=200):
     kc = [dict(x=f'c{i}', l=t, t=['bulat', 'nik', 'nama', 'teks', 'tanggal'][i] if i < 5 else 'uang', g='Bukti pemotongan' if i < 5 else 'PPh Pasal 21 DTP dan non-DTP' if i < 8 else 'PPh Pasal 21 DTP' if i < 11 else 'PPh Pasal 21 non-DTP', h='', w=None if i < 8 else IP['KOL']['akhir']['f']['_dl' if i < 11 else '_bl']['w'], fmt='Dari Coretax' if i == 3 else 'Tanggal' if i == 4 else '', eg='Setelah BPA terbit' if i == 3 else '31/12/2026', **({} if i == 3 else {'rumus': 1} if i == 4 else {'hitung': 1})) for i, t in enumerate(IP['CATATAN'])]
     def rumus_catatan(R, r):
         s = lambda x: f"'{HIT}'!{hh[x]}{r}"; ada = lambda f: f'=IF({s("_nama")}="","",{f})'
-        return {'c0': ada(f'ROW()-{AWAL - 1}'), 'c1': ada(s(NIK)), 'c2': ada(s('_nama')), 'c4': ada(f'IF({s("WithholdingDate")}="","",{s("WithholdingDate")})'), 'c5': ada(s('_ap')), 'c6': ada(f'{s("_bs")}+{s("_ds")}'), 'c7': ada(s('_jum')), 'c8': ada(s('_dp')), 'c9': ada(s('_ds')), 'c10': ada(s('_dl')), 'c11': ada(s('_bp')), 'c12': ada(s('_bs')), 'c13': ada(s('_bl'))}
+        return {'c0': ada(f'ROW()-{AWAL - 1}'), 'c1': ada(s(NIK)), 'c2': ada(s('_nama')), 'c4': ada(f'IF({s("WithholdingDate")}="","",{s("WithholdingDate")})'), 'c5': ada(s('_ap')), 'c6': ada(f'IF(OR({s("_bs")}="",{s("_ds")}=""),"",{s("_bs")}+{s("_ds")})'), 'c7': ada(s('_jum')), 'c8': ada(s('_dp')), 'c9': ada(s('_ds')), 'c10': ada(s('_dl')), 'c11': ada(s('_bp')), 'c12': ada(s('_bs')), 'c13': ada(s('_bl'))}
     w = b.lembar('Catatan', 'Catatan pemotongan PPh Pasal 21 DTP dan non-DTP', f'Format Lampiran PER-11/PJ/2025. Terisi dari tab {HIT}. Ketik nomor bukti potong setelah BPA1 atau BPA2 terbit.', kc, rumus_catatan, BARIS, tab=STABILO, jelas=False); judul_b(w)
     for r in range(AWAL, AWAL + BARIS):
         for i in (7, 10, 13): w[f'{L(2 + i)}{r}'].number_format = uang
@@ -381,13 +382,13 @@ def instansi(BARIS=200):
             for c in range(2, 9): m.cell(r, c).border = kotak
             for c in (6, 7): m.cell(r, c).number_format = '#,##0'
         r = r0 + 14
-        for t, k in ((HIT, 'KB atau LB di masa pajak terakhir'), ('BPA1', 'PPPK dan pegawai tetap lain'), ('BPA2', 'PNS, TNI, Polri, pejabat negara'), ('Catatan', 'Catatan pemotongan A1 sampai A14')): b.tautan(r, t); m.cell(r, 3, k); r += 1
+        for t, k in ((SET, 'Cara cepat: langsung jadi BPA1/BPA2'), (HIT, 'KB atau LB di masa pajak terakhir'), ('BPA1', 'PPPK dan pegawai tetap lain'), ('BPA2', 'PNS, TNI, Polri, pejabat negara'), ('Catatan', 'Catatan pemotongan A1 sampai A14')): b.tautan(r, t); m.cell(r, 3, k); r += 1
         for t, x in (('KB pegawai, dipotong', '>0'), ('LB pegawai, dikembalikan', '<0')): m.cell(r, 2, t).font = huruf(bold=True); c = m.cell(r, 6, f'=ABS(SUMIF({H("_bl")},"{x}"))'); c.number_format = '#,##0'; c.font = huruf(bold=True); r += 1
         return r
     b.isi_mulai = rekap
     b.mulai('Untuk ASN (PNS dan PPPK), TNI, Polri, pejabat negara, dan pegawai tetap lain di instansi pemerintah. ' + SUB, None, None,
         ['Jenis Penghasilan terisi sendiri menurut status: PPPK Campur; PNS, TNI, Polri, dan pejabat negara DTP; pegawai tetap lain Non-DTP. Bila berbeda, pilih sendiri di baris pegawainya. Bagian yang tidak dipakai menjadi abu-abu.', 'Masa pajak dipilih di halaman web. Tanggal pemotongan otomatis akhir bulan, atau isi di baris pegawainya. Kolom Keterangan di atas untuk catatan Anda sendiri dan tidak masuk XML.', 'PPPK: gaji, tunjangan, dan tukin biasanya di bagian NON-DTP; THR dan gaji ketiga belas di bagian DTP. PNS, TNI, Polri: gaji, tunjangan, tukin, dan THR dari APBN atau APBD di bagian DTP.', 'DTP di file ini berarti PPh-nya ditanggung instansi lewat SP2D atau UP. Bukti potongnya tetap tanpa fasilitas.', 'Bila satu bulan punya DTP dan non-DTP, halaman web membuat dua BPMP: satu untuk setiap bagian, dengan TER masing-masing.',
-         f'Akhir tahun: isi tab Desember, lalu salin semua NIK ke tab {HIT}. Yang berhenti sebelum Desember diisi Bulan Terakhirnya.', 'LB bagian pegawai dikembalikan ke pegawai. LB bagian DTP tidak dikembalikan (PMK 168/2023 Pasal 21 dan 22).', f'Pegawai dibayar dua instansi dan seluruh PPh-nya DTP: yang menggabungkan adalah instansi yang BUKAN pembayar gaji pokok. Isi nomor BPA2, neto, dan PPh dari instansi pembayar gaji pokok di tab {HIT} (PMK 168/2023 Pasal 18).',
+         f'BPMP sudah dibuat di Coretax dan hanya perlu BPA1/BPA2? Cukup isi tab {SET}. Tab bulanan dan tab {HIT} tidak perlu diisi.', f'Bila memakai tab bulanan, di akhir tahun isi tab Desember, lalu salin semua NIK ke tab {HIT}. Yang berhenti sebelum Desember diisi Bulan Terakhirnya.', 'LB bagian pegawai dikembalikan ke pegawai. LB bagian DTP tidak dikembalikan (PMK 168/2023 Pasal 21 dan 22).', f'Pegawai dibayar dua instansi dan seluruh PPh-nya DTP: yang menggabungkan adalah instansi yang BUKAN pembayar gaji pokok. Isi nomor BPA2, neto, dan PPh dari instansi pembayar gaji pokok di tab {HIT} (PMK 168/2023 Pasal 18).',
          f'Rumus tersedia untuk {BARIS} pegawai. Untuk lebih dari itu, impor filenya di halaman web lalu simpan lagi: rumusnya ditambah otomatis.'] + TIPS,
         WARNA + [(RUMUS, 'Otomatis, boleh ditimpa', 'Sudah berisi rumus. Ketik angka hanya bila hasilnya perlu diganti.'), (TINTA, 'Otomatis, jangan diisi', 'Hasil hitungan untuk mencocokkan.')], 48)
     b.keterangan([('Tab bulanan', KB), ('Tab ' + SET, KS), ('Tab ' + HIT, KH)]); b.simpan()

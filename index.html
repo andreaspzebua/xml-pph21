@@ -32,7 +32,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;700&family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
 <link href="https://api.fontshare.com/v2/css?f[]=satoshi@500,700,900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/gaya.css?v=2.6">
+<link rel="stylesheet" href="assets/gaya.css?v=2.7">
 </head>
 <body>
 <div class="pita"><div class="wrap"><b>Data tetap di perangkat Anda.</b> File, NIK, dan gaji tidak diunggah ke internet.</div></div>
@@ -40,7 +40,7 @@
 <header class="wrap kepala">
   <div class="judul">
     <h1>Generator XML Bukti Potong PPh 21 <span>by <a href="https://taxyapper.my.id" target="_blank" rel="noopener">taxyapper</a></span></h1>
-    <details class="log" id="log-versi"><summary title="Lihat perubahan tiap versi">v2.6</summary><div><b>Perubahan tiap versi</b><dl><dt>2.6</dt><dd>Cek BPMP Setahun untuk instansi pemerintah: DTP dan non-DTP di bulan yang sama, lalu disimpan ke satu Excel.</dd><dt>2.5</dt><dd>Tab baru: XML Instansi Pemerintah. Susunan kedua tab pembuat XML disamakan. Cek XML dan Baca Error digabung. DTP dan non-DTP, KB atau LB, dua instansi. Satu template untuk ASN, TNI, Polri, dan pejabat negara, menggantikan template PNS.</dd><dt>2.4</dt><dd>Penghitung kunjungan GoatCounter, tanpa cookie.</dd><dt>2.3</dt><dd>Keterangan data aman di setiap tab, log versi, langkah export BPMP.</dd><dt>2.2</dt><dd>Cek BPMP: PPh per bulan, PTKP awal, kotak impor per bulan. BPA1/BPA2: Bulan Mulai lalu Bulan Terakhir.</dd><dt>2.1</dt><dd>Cek BPMP: status Pembetulan dan Tidak Valid.</dd><dt>2.0</dt><dd>Tab baru: Cek BPMP sepanjang tahun.</dd><dt>1.9</dt><dd>Daftar kesalahan setelah impor. Pindah antara Excel taxyapper dan DJP.</dd><dt>1.8</dt><dd>Alamat situs di template Excel.</dd><dt>1.7</dt><dd>Unduhan template versi DJP.</dd><dt>1.6</dt><dd>Template setahun dengan tab per bulan. PNS dipisah.</dd><dt>1.4</dt><dd>Keterangan hak cipta.</dd><dt>1.3</dt><dd>Baca export SPT Masa, simpan ke Excel, TER otomatis.</dd><dt>1.0</dt><dd>Buat XML, cek XML, dan baca error Coretax.</dd></dl></div></details>
+    <details class="log" id="log-versi"><summary title="Lihat perubahan tiap versi">v2.7</summary><div><b>Perubahan tiap versi</b><dl><dt>2.7</dt><dd>Template instansi: cukup isi tab Jumlah setahun, BPA1 dan BPA2 terisi sendiri. Bulan Mulai kosong dihitung sejak Januari.</dd><dt>2.6</dt><dd>Cek BPMP Setahun untuk instansi pemerintah: DTP dan non-DTP di bulan yang sama, lalu disimpan ke satu Excel.</dd><dt>2.5</dt><dd>Tab baru: XML Instansi Pemerintah. Susunan kedua tab pembuat XML disamakan. Cek XML dan Baca Error digabung. DTP dan non-DTP, KB atau LB, dua instansi. Satu template untuk ASN, TNI, Polri, dan pejabat negara, menggantikan template PNS.</dd><dt>2.4</dt><dd>Penghitung kunjungan GoatCounter, tanpa cookie.</dd><dt>2.3</dt><dd>Keterangan data aman di setiap tab, log versi, langkah export BPMP.</dd><dt>2.2</dt><dd>Cek BPMP: PPh per bulan, PTKP awal, kotak impor per bulan. BPA1/BPA2: Bulan Mulai lalu Bulan Terakhir.</dd><dt>2.1</dt><dd>Cek BPMP: status Pembetulan dan Tidak Valid.</dd><dt>2.0</dt><dd>Tab baru: Cek BPMP sepanjang tahun.</dd><dt>1.9</dt><dd>Daftar kesalahan setelah impor. Pindah antara Excel taxyapper dan DJP.</dd><dt>1.8</dt><dd>Alamat situs di template Excel.</dd><dt>1.7</dt><dd>Unduhan template versi DJP.</dd><dt>1.6</dt><dd>Template setahun dengan tab per bulan. PNS dipisah.</dd><dt>1.4</dt><dd>Keterangan hak cipta.</dd><dt>1.3</dt><dd>Baca export SPT Masa, simpan ke Excel, TER otomatis.</dd><dt>1.0</dt><dd>Buat XML, cek XML, dan baca error Coretax.</dd></dl></div></details>
   </div>
   <p class="sub">Isi data pegawai atau impor file Excel, perbaiki yang salah, lalu unduh XML yang siap diimpor ke Coretax.</p>
 </header>
@@ -258,7 +258,7 @@
     <p><b>Teks panduan dan penjelasan</b> berlisensi <a class="lis" href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.id" target="_blank" rel="license noopener"><span class="cc">CC BY-NC-ND 4.0</span> Atribusi-NonKomersial-TanpaTurunan</a>. Boleh dibagikan apa adanya dengan menyebut <b>taxyapper (@tax.in.talk)</b> dan alamat situs ini. Tidak boleh dijual, diubah, atau diterbitkan ulang sebagai karya sendiri.</p>
     <p><b>Kode program, tampilan, dan template Excel</b>: hak cipta dilindungi, tidak berlisensi terbuka. Menyalin atau menayangkan ulang situs ini, menjualnya, memakainya untuk melatih atau mengisi model AI, dan mengambil isinya secara otomatis tidak diperkenankan tanpa izin tertulis.</p>
     <p>Converter Excel dan format XML tetap milik Direktorat Jenderal Pajak. Pembaca Excel memakai <a href="assets/xlsx.LICENSE.txt" target="_blank" rel="noopener">SheetJS (Apache 2.0)</a>. Izin lain: <a href="mailto:taxyapper@gmail.com">taxyapper@gmail.com</a>.</p>
-    <p class="ver">Versi 2.6, 28 Desember 2026</p>
+    <p class="ver">Versi 2.7, 28 Desember 2026</p>
   </div>
 </footer>
 
@@ -284,13 +284,13 @@
 
 <noscript><p class="wrap">Halaman ini memerlukan JavaScript.</p></noscript>
 <script src="assets/xlsx.mini.min.js"></script>
-<script src="assets/mesin.js?v=2.6"></script>
-<script src="assets/excel.js?v=2.6"></script>
-<script src="assets/rekap.js?v=2.6"></script>
-<script src="assets/app.js?v=2.6"></script>
-<script src="assets/cekbpmp.js?v=2.6"></script>
-<script src="assets/instansi.js?v=2.6"></script>
-<script src="assets/tabinstansi.js?v=2.6"></script>
-<script src="assets/hitung.js?v=2.6"></script>
+<script src="assets/mesin.js?v=2.7"></script>
+<script src="assets/excel.js?v=2.7"></script>
+<script src="assets/rekap.js?v=2.7"></script>
+<script src="assets/app.js?v=2.7"></script>
+<script src="assets/cekbpmp.js?v=2.7"></script>
+<script src="assets/instansi.js?v=2.7"></script>
+<script src="assets/tabinstansi.js?v=2.7"></script>
+<script src="assets/hitung.js?v=2.7"></script>
 </body>
 </html>
