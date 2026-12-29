@@ -123,6 +123,8 @@
      Di masa terakhirnya, pegawai mendapat A1/A2 dan bukan BPMP (PER-11/PJ/2025).
      rumus:1 = selnya sudah berisi rumus template; angka yang diketik di atas rumus itu dipakai sebagai gantinya.
      hitung:1 = kolom tampilan saja, tidak pernah dibaca. */
+  /* Versi template Excel yang ditawarkan sekarang. Naikkan hanya untuk template yang berubah, lalu ikuti langkah di perbarui.js. */
+  const VERSI_TEMPLATE = { tetap:'2.9', instansi:'2.9', lain:'2.9' };
   const TAHUNAN = {}, P = n => '_p' + n, TAB_BULAN = BULAN.map((b, i) => i < 11 ? 'BPMP_' + b.slice(0, 3) : 'Desember');
   ['A1', 'A2'].forEach(k => {
     const g = JENIS[k].fields, q = JENIS.BPMP.fields, dari = (d, x, o) => { const f = d.find(z => z.x === x); return f ? [Object.assign({}, f, o || {})] : []; };
@@ -535,7 +537,7 @@
   }
 
   /* ---------- 7. MEMBACA EXCEL ---------- */
-  const alias = {}; Object.keys(JENIS).forEach(k => { const a = alias[k] = {}; JENIS[k].fields.forEach(f => (f.djp || []).forEach(d => { a[kunci(d)] = f.x; })); JENIS[k].fields.forEach(f => { a[kunci(f.x)] = f.x; a[kunci(f.l)] = f.x; }); });
+  const alias = {}; Object.keys(JENIS).forEach(k => { const a = alias[k] = {}; JENIS[k].fields.forEach(f => (f.djp || []).concat(f.dulu || []).forEach(d => { a[kunci(d)] = f.x; })); JENIS[k].fields.forEach(f => { a[kunci(f.x)] = f.x; a[kunci(f.l)] = f.x; }); });
   const KEPALA = { npwppemotong:'tin', idtkupemotong:'nitku', tahunpajak:'tahun', masapajakbulan:'masa', masapajak:'masa', tanggalpemotongan:'tanggal' };
   const hurufKolom = n => { let s = ''; while (n) { s = String.fromCharCode(65 + (n - 1) % 26) + s; n = Math.floor((n - 1) / 26); } return s; };
   /* Letak kolom di sheet DATA converter DJP (sama dengan assets/cetakan, dijaga oleh uji) */
@@ -734,7 +736,7 @@
       const k = kunci(JENIS.A2.f.WifeBenefit.l) in judul ? 'A2' : 'A1', j = TAHUNAN[k][akhir ? 'akhir' : 'bulan'], nb = sn.replace(/^\s*bpmp/i, ''), m = akhir ? 0 : cariBulan(nb) || cariBulan(String((sel(0, 0) || {}).v || '').replace(/^.*?bulan /i, ''));
       if (!akhir && !m) return { info:{ sheet:sn, tanpaBulan:true, jumlah:0 } };
       const t = hasil[k] = hasil[k] || tahunBaru(), rows = akhir ? t.akhir : t.bulan[m], peta = {}, kolom = {}, dipakai = new Set(['cek', 'dibuat']); let ada = 0;
-      j.kolom.forEach(f => { const n = kunci(f.l); if (n in judul) { peta[f.x] = judul[n]; kolom[f.x] = hurufKolom(judul[n] + 1); dipakai.add(n); } });
+      j.kolom.forEach(f => { const n = !(kunci(f.l) in judul) && f.dulu ? kunci(f.dulu) : kunci(f.l); if (n in judul) { peta[f.x] = judul[n]; kolom[f.x] = hurufKolom(judul[n] + 1); dipakai.add(n); } });
       for (let r = r0 + 1; r <= rg.e.r; r++) {
         const row = {}, hilang = {}; let isi = 0;
         j.fields.forEach(f => {
@@ -862,5 +864,5 @@
     return { arti:spesifik, lokasi, kolom, temuan };
   }
 
-  return { KET_STATUS, kunci, ambilSel, pasal17, OBJ_TETAP, JENIS, TAHUNAN, TAB_BULAN, PTKP_RP, turunkan, serap, keSetahun, satukanSetahun, salinBulan, jumlahMasa, jumlahkan, tahunBaru, pphBulan, pphSetahun, akhirBulan, BULAN, TER, OBJEK21, KAMUS_ERROR, normal, lengkapi, periksa, periksaSemua, buatXml, barisXml, bacaXml, bacaExcel, bacaError, pasangExcel, LETAK_DJP, hurufKolom, tarifRumus, lepasTarif, golCocok, tarifTer, golTer, labelPilih, kosong, isoSah, namaKolom:semuaNama };
+  return { VERSI_TEMPLATE, KET_STATUS, kunci, ambilSel, pasal17, OBJ_TETAP, JENIS, TAHUNAN, TAB_BULAN, PTKP_RP, turunkan, serap, keSetahun, satukanSetahun, salinBulan, jumlahMasa, jumlahkan, tahunBaru, pphBulan, pphSetahun, akhirBulan, BULAN, TER, OBJEK21, KAMUS_ERROR, normal, lengkapi, periksa, periksaSemua, buatXml, barisXml, bacaXml, bacaExcel, bacaError, pasangExcel, LETAK_DJP, hurufKolom, tarifRumus, lepasTarif, golCocok, tarifTer, golTer, labelPilih, kosong, isoSah, namaKolom:semuaNama };
 });

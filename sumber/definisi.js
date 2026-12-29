@@ -16,4 +16,4 @@ function contoh(k) {
   });
   return { bpmp, akhir };
 }
-console.log(JSON.stringify({ J:M.JENIS, T:M.TAHUNAN, O:M.OBJEK21, B:M.BULAN, TAB:M.TAB_BULAN, TER:M.TER, PTKP:M.PTKP_RP, GOL:Object.fromEntries(Object.keys(M.PTKP_RP).map(p => [p, M.golTer(p)])), C:{ A1:contoh('A1'), A2:contoh('A2') }, IP:{ JENIS:I.JENIS, BAWAAN:Object.fromEntries(I.STATUS.map(s => [s, I.jenisBawaan(s)])), KOL:I.KOL, TAB:I.TAB, NON:I.NON, DTP:I.DTP, PETA:I.PETA, CATATAN:I.JUDUL_CATATAN } }));
+console.log(JSON.stringify({ VT:M.VERSI_TEMPLATE, J:M.JENIS, T:M.TAHUNAN, O:M.OBJEK21, B:M.BULAN, TAB:M.TAB_BULAN, TER:M.TER, PTKP:M.PTKP_RP, GOL:Object.fromEntries(Object.keys(M.PTKP_RP).map(p => [p, M.golTer(p)])), C:{ A1:contoh('A1'), A2:contoh('A2') }, IP:{ JENIS:I.JENIS, BAWAAN:Object.fromEntries(I.STATUS.map(s => [s, I.jenisBawaan(s)])), KOL:I.KOL, TAB:I.TAB, NON:I.NON, DTP:I.DTP, PETA:I.PETA, CATATAN:I.JUDUL_CATATAN } }));

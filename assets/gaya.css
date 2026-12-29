@@ -167,3 +167,8 @@ dialog header{display:flex;justify-content:space-between;align-items:center;gap:
 /* Penjelasan yang muncul seperti komentar di samping kolom isian */
 .bantu{display:none;position:fixed;z-index:20;width:min(400px,86vw);background:#FFF8DC;color:var(--tinta);border:2px solid var(--tinta);border-radius:10px;padding:10px 12px;font-size:.84rem;line-height:1.35;box-shadow:4px 4px 0 rgba(16,94,88,.25);pointer-events:none}.bantu b{display:block}.bantu ul{margin:2px 0 8px;padding-left:18px}.bantu ul:last-child{margin-bottom:0}.bantu.tampil{display:block}
 .tbl td ul{margin:0;padding-left:18px}
+/* Tab Update Template */
+.pb-kartu{border:2px solid var(--tinta);border-radius:var(--r);padding:16px 18px;margin-top:16px;background:#fff}.pb-kartu h3{margin:0;word-break:break-word}
+.pb-versi{margin:6px 0 0}.pb-versi .baru{background:var(--stabilo);border-radius:6px;padding:1px 7px}
+.pb-daftar{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:10px}.pb-daftar li{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;border-top:1.5px solid var(--garis);padding-top:10px}.pb-daftar small{display:block;color:var(--tinta-2);font-size:.92rem}
+.pb-kartu .info ul{margin:4px 0 0;padding-left:20px}.pb-log summary{cursor:pointer;font-weight:700}.pb-log dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:10px 0}.pb-log dt{font-weight:700}.pb-log dd{margin:0}

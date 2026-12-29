@@ -40,7 +40,7 @@
 <header class="wrap kepala">
   <div class="judul">
     <h1>Generator XML Bukti Potong PPh 21 <span>by <a href="https://taxyapper.my.id" target="_blank" rel="noopener">taxyapper</a></span></h1>
-    <details class="log" id="log-versi"><summary title="Lihat perubahan tiap versi">v2.9</summary><div><b>Perubahan tiap versi</b><dl><dt>2.9</dt><dd>Pengingat untuk memilih Partial atau Annualized bila masa kerja bukan 1 sampai 12, dengan penjelasan di kolom isian dan judul kolom Excel.</dd><dt>2.8</dt><dd>Instansi: NIK yang punya dua BPMP di bulan yang sama tetap dua baris di Excel, dan setahunnya dijumlahkan.</dd><dt>2.7</dt><dd>Template instansi: cukup isi tab Jumlah setahun, BPA1 dan BPA2 terisi sendiri. Bulan Mulai kosong dihitung sejak Januari.</dd><dt>2.6</dt><dd>Cek BPMP Setahun untuk instansi pemerintah: DTP dan non-DTP di bulan yang sama, lalu disimpan ke satu Excel.</dd><dt>2.5</dt><dd>Tab baru: XML Instansi Pemerintah. Susunan kedua tab pembuat XML disamakan. Cek XML dan Baca Error digabung. DTP dan non-DTP, KB atau LB, dua instansi. Satu template untuk ASN, TNI, Polri, dan pejabat negara, menggantikan template PNS.</dd><dt>2.4</dt><dd>Penghitung kunjungan GoatCounter, tanpa cookie.</dd><dt>2.3</dt><dd>Keterangan data aman di setiap tab, log versi, langkah export BPMP.</dd><dt>2.2</dt><dd>Cek BPMP: PPh per bulan, PTKP awal, kotak impor per bulan. BPA1/BPA2: Bulan Mulai lalu Bulan Terakhir.</dd><dt>2.1</dt><dd>Cek BPMP: status Pembetulan dan Tidak Valid.</dd><dt>2.0</dt><dd>Tab baru: Cek BPMP sepanjang tahun.</dd><dt>1.9</dt><dd>Daftar kesalahan setelah impor. Pindah antara Excel taxyapper dan DJP.</dd><dt>1.8</dt><dd>Alamat situs di template Excel.</dd><dt>1.7</dt><dd>Unduhan template versi DJP.</dd><dt>1.6</dt><dd>Template setahun dengan tab per bulan. PNS dipisah.</dd><dt>1.4</dt><dd>Keterangan hak cipta.</dd><dt>1.3</dt><dd>Baca export SPT Masa, simpan ke Excel, TER otomatis.</dd><dt>1.0</dt><dd>Buat XML, cek XML, dan baca error Coretax.</dd></dl></div></details>
+    <details class="log" id="log-versi"><summary title="Lihat perubahan tiap versi">v2.9</summary><div><b>Perubahan tiap versi</b><dl><dt>2.9</dt><dd>Tab baru: Update Template, memindahkan isi Excel taxyapper versi lama ke versi terbaru. Nomor versi ditulis di sheet Mulai. Pengingat untuk memilih Partial atau Annualized bila masa kerja bukan 1 sampai 12, dengan penjelasan di kolom isian dan judul kolom Excel.</dd><dt>2.8</dt><dd>Instansi: NIK yang punya dua BPMP di bulan yang sama tetap dua baris di Excel, dan setahunnya dijumlahkan.</dd><dt>2.7</dt><dd>Template instansi: cukup isi tab Jumlah setahun, BPA1 dan BPA2 terisi sendiri. Bulan Mulai kosong dihitung sejak Januari.</dd><dt>2.6</dt><dd>Cek BPMP Setahun untuk instansi pemerintah: DTP dan non-DTP di bulan yang sama, lalu disimpan ke satu Excel.</dd><dt>2.5</dt><dd>Tab baru: XML Instansi Pemerintah. Susunan kedua tab pembuat XML disamakan. Cek XML dan Baca Error digabung. DTP dan non-DTP, KB atau LB, dua instansi. Satu template untuk ASN, TNI, Polri, dan pejabat negara, menggantikan template PNS.</dd><dt>2.4</dt><dd>Penghitung kunjungan GoatCounter, tanpa cookie.</dd><dt>2.3</dt><dd>Keterangan data aman di setiap tab, log versi, langkah export BPMP.</dd><dt>2.2</dt><dd>Cek BPMP: PPh per bulan, PTKP awal, kotak impor per bulan. BPA1/BPA2: Bulan Mulai lalu Bulan Terakhir.</dd><dt>2.1</dt><dd>Cek BPMP: status Pembetulan dan Tidak Valid.</dd><dt>2.0</dt><dd>Tab baru: Cek BPMP sepanjang tahun.</dd><dt>1.9</dt><dd>Daftar kesalahan setelah impor. Pindah antara Excel taxyapper dan DJP.</dd><dt>1.8</dt><dd>Alamat situs di template Excel.</dd><dt>1.7</dt><dd>Unduhan template versi DJP.</dd><dt>1.6</dt><dd>Template setahun dengan tab per bulan. PNS dipisah.</dd><dt>1.4</dt><dd>Keterangan hak cipta.</dd><dt>1.3</dt><dd>Baca export SPT Masa, simpan ke Excel, TER otomatis.</dd><dt>1.0</dt><dd>Buat XML, cek XML, dan baca error Coretax.</dd></dl></div></details>
   </div>
   <p class="sub">Isi data pegawai atau impor file Excel, perbaiki yang salah, lalu unduh XML yang siap diimpor ke Coretax.</p>
 </header>
@@ -49,6 +49,7 @@
     <li role="presentation"><button role="tab" id="t-buat" aria-controls="p-buat" aria-selected="true">XML Swasta dan BP21</button></li>
     <li role="presentation"><button role="tab" id="t-instansi" aria-controls="p-instansi" aria-selected="false" tabindex="-1">XML Instansi Pemerintah</button></li>
     <li role="presentation"><button role="tab" id="t-bpmp" aria-controls="p-bpmp" aria-selected="false" tabindex="-1">Cek BPMP Setahun</button></li>
+    <li role="presentation"><button role="tab" id="t-perbarui" aria-controls="p-perbarui" aria-selected="false" tabindex="-1">Update Template</button></li>
     <li role="presentation"><button role="tab" id="t-cek" aria-controls="p-cek" aria-selected="false" tabindex="-1">Cek XML dan Error</button></li>
     <li role="presentation"><button role="tab" id="t-panduan" aria-controls="p-panduan" aria-selected="false" tabindex="-1">Panduan</button></li>
     <li role="presentation"><button role="tab" id="t-hubungi" aria-controls="p-hubungi" aria-selected="false" tabindex="-1">Hubungi saya</button></li>
@@ -156,6 +157,18 @@
     <div id="hasil-bpmp"></div>
   </section>
 
+  <section class="panel" id="p-perbarui" role="tabpanel" aria-labelledby="t-perbarui" hidden>
+    <div class="rahasia"><svg width="26" height="26" aria-hidden="true"><use href="#gembok"/></svg><p><b>Data Anda tidak diunggah ke internet.</b> Excel lama dibaca dan Excel baru dibuat langsung di browser ini. Tidak ada salinan di server, dan isinya hilang saat halaman ditutup.</p></div>
+    <h2>Update Template</h2>
+    <p class="sub">Sudah terlanjur mengisi Excel taxyapper versi lama? Masukkan di sini. Isinya dipindah ke template versi terbaru, jadi Anda tidak perlu mengetik ulang.</p>
+    <label class="jatuh" id="pb-jatuh"><b>Masukkan Excel taxyapper versi lama</b><span>Klik, atau seret filenya ke sini. Semua versi bisa, beberapa file bisa sekaligus. File lama Anda tidak berubah.</span><input type="file" id="pb-file" accept=".xlsx,.xlsm" multiple class="sembunyi"></label>
+    <div id="pb-hasil" role="status"></div>
+    <h3 class="bagian">Versi template</h3>
+    <p>Versi terbaru: <b id="pb-kini"></b>. Nomor versi tertulis di pojok kanan atas sheet Mulai. Template sebelum versi 2.9 belum punya nomor, jadi versinya diperkirakan dari susunan kolomnya.</p>
+    <details class="pb-log"><summary>Perubahan template di setiap versi</summary><dl id="pb-riwayat"></dl></details>
+    <p>Yang dipindah adalah isian Anda, termasuk angka PPh yang Anda ketik sendiri. Warna, komentar, dan tab buatan sendiri tidak ikut. Converter DJP tidak perlu diupdate di sini. Bila DJP mengubah format XML, template dan halaman ini yang disesuaikan, lalu Excel Anda diupdate di tab ini.</p>
+  </section>
+
   <section class="panel" id="p-cek" role="tabpanel" aria-labelledby="t-cek" hidden>
     <div class="rahasia"><svg width="26" height="26" aria-hidden="true"><use href="#gembok"/></svg><p><b>Data Anda tidak diunggah ke internet.</b> XML, Excel, dan pesan error dibaca langsung di browser ini. Tidak ada salinan di server, dan isinya hilang saat halaman ditutup.</p></div>
     <h2>Cek XML dan error Coretax</h2>
@@ -222,6 +235,8 @@
       <tr><td><b>Disetahunkan</b><br>Annualized</td><td><ul><li>Meninggal dunia.</li><li>WNI atau WNA yang meninggalkan Indonesia selama-lamanya.</li><li>WNA yang baru menjadi SPDN di tengah tahun.</li><li>WNI yang sebelumnya SPLN, lalu menjadi SPDN di tengah tahun karena kembali ke Indonesia.</li></ul></td></tr>
     </tbody></table></div>
     <p>Bila statusnya dikosongkan, situs memilih Setahun penuh untuk masa 1 sampai 12 dan Kurang dari setahun untuk masa lainnya. Disetahunkan harus dipilih sendiri, jadi situs mengingatkan setiap kali masa kerjanya bukan 1 sampai 12.</p>
+    <h3>Template Excel saya versi lama. Harus mengisi ulang?</h3>
+    <p>Tidak. Excel lama tetap bisa diimpor. Bila ingin memakai template terbaru, buka tab <button type="button" class="tautan" data-ketab="perbarui">Update Template</button>, masukkan Excel lama, lalu unduh versi barunya.</p>
     <h3>Mengapa nomor baris di error berbeda dengan Excel?</h3>
     <p>Coretax menghitung baris di file XML. Satu pegawai di Excel hanya satu baris, sedangkan di XML bisa belasan sampai puluhan baris. Tab Cek XML dan Error menerjemahkan nomornya menjadi sel Excel, misalnya baris 45 di XML menjadi sel I5.</p>
     <h3>Bagaimana kerahasiaan datanya?</h3>
@@ -292,6 +307,8 @@
 <script src="assets/cekbpmp.js?v=2.9"></script>
 <script src="assets/instansi.js?v=2.9"></script>
 <script src="assets/tabinstansi.js?v=2.9"></script>
+<script src="assets/perbarui.js?v=2.9"></script>
+<script src="assets/tabperbarui.js?v=2.9"></script>
 <script src="assets/hitung.js?v=2.9"></script>
 </body>
 </html>

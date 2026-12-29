@@ -39,7 +39,8 @@ def dv(ws, sel, **k):
 
 
 class Buku:
-    def __init__(s, berkas, judul):
+    def __init__(s, berkas, judul, versi=None):
+        s.versi = versi
         s.berkas, s.wb = berkas, Workbook(); s.m = s.wb.active; s.m.title = 'Mulai'; s.kamus = s.wb.create_sheet('Kamus'); s.daftar, s.kol, s.bagian = {}, 1, []
         s.wb.properties.creator = 'taxyapper'; s.wb.properties.title = judul; s.judul = judul
 
@@ -59,6 +60,8 @@ class Buku:
         m = s.m; m.sheet_view.showGridLines = False
         for k, w in zip('ABCDEFGH', (3, 30, 30, 18, 18, 22, 22, lebar_h)): m.column_dimensions[k].width = w
         m['B1'] = s.judul; m['B1'].font = huruf(bold=True, size=20, color=TINTA); m.row_dimensions[1].height = 34
+        if s.versi: # dibaca assets/perbarui.js untuk mengenali template lama
+            for c, v in ((m['G1'], 'Versi Template'), (m['H1'], s.versi)): c.value = v; c.font = huruf(bold=True); c.fill = isi(KERTAS); c.border = kotak; c.alignment = kiri; c.number_format = '@'
         m['B2'] = sub; m['B2'].font = huruf(color='4A6866')
         c = m['B3']; c.value = 'Buat XML-nya di sini:'; c.font = huruf(bold=True, size=13, color=TINTA); c.fill = isi(STABILO); c.alignment = kiri; m.row_dimensions[3].height = 28
         c = m['C3']; c.value = SITUS; c.hyperlink = SITUS; c.font = huruf(bold=True, size=14, color='14609C', underline='single'); c.alignment = Alignment(vertical='center')
@@ -179,7 +182,7 @@ def cek(R, nik, wajib, tambahan, isi_baris, r):
 
 # ========== Pegawai tetap dan PNS: tab per bulan, lalu BPA1 / BPA2 ==========
 def setahun(k, berkas, judul, BARIS=500):
-    T = D['T'][k]; TAB = D['TAB']; nm = T['nama']; b = Buku(berkas, judul); bk, ak = T['bulan']['kolom'], T['akhir']['kolom']
+    T = D['T'][k]; TAB = D['TAB']; nm = T['nama']; b = Buku(berkas, judul, D['VT']['tetap'] if k == 'A1' else None); bk, ak = T['bulan']['kolom'], T['akhir']['kolom']
     hb = {f['x']: L(3 + i) for i, f in enumerate(bk)}; ha = {f['x']: L(2 + i) for i, f in enumerate(ak)}; END = AWAL + BARIS - 1; komp = T['komponen']
     B = lambda i, x: f"{TAB[i]}!${hb[x]}${AWAL}:${hb[x]}${JANGKAU}"      # kolom x di tab bulan ke-i (0 = Januari)
     A = lambda x: f"'{nm}'!${ha[x]}${AWAL}:${ha[x]}${JANGKAU}"
@@ -260,7 +263,7 @@ def setahun(k, berkas, judul, BARIS=500):
 
 # ========== Selain pegawai tetap ==========
 def lain():
-    J = D['J']['BP21']; b = Buku('Template-Selain-Pegawai-Tetap', 'Template selain pegawai tetap (BP21)'); fs = J['fields']
+    J = D['J']['BP21']; b = Buku('Template-Selain-Pegawai-Tetap', 'Template selain pegawai tetap (BP21)', D['VT']['lain']); fs = J['fields']
     def rumus(R, r): return {'_cek': cek(R, R('CounterpartTin'), [f for f in fs if f.get('r') and f['x'] != 'CounterpartTin'], [], f'COUNTA({R(fs[0]["x"])}:{R(fs[-1]["x"])})', r)}
     b.lembar(J['sheet'], J['judul'], J['ket'] + '. Penjelasan setiap kolom ada di sheet Keterangan.', fs, rumus, 1000)
     b.lembar('Contoh BP21', 'CONTOH PENGISIAN: ' + J['judul'], 'Data di sheet contoh ini tidak ikut terbaca generator.', fs, None, 0, None, [{'_nama': 'Rina (contoh), pengajar', 'CounterpartTin': '3273015708950002', 'StatusTaxExemption': 'TK/0', 'TaxObjectCode': '21-100-18 - Imbalan kepada Penasihat, Pengajar, Pelatih, Penceramah, Penyuluh, dan Moderator', 'Gross': 5000000, 'Document': 'Kontrak', 'DocumentNumber': 'KTR-001/2026', 'DocumentDate': datetime.date(2026, 10, 1)}], ABU)
@@ -274,7 +277,7 @@ def lain():
 # ========== Instansi pemerintah: DTP dan non-DTP dalam satu pegawai ==========
 def instansi(BARIS=200):
     IP = D['IP']; TAB = D['TAB']; KB, KS, KH = (IP['KOL'][k]['kolom'] for k in ('bulan', 'setahun', 'akhir')); SET, HIT = IP['TAB']['setahun'], IP['TAB']['akhir']; NON, DTP = IP['NON'], IP['DTP']
-    b = Buku('Template-Pegawai-pada-Instansi-Pemerintah', 'Pegawai pada Instansi Pemerintah'); END = JANGKAU; NOL, NIK = 'PensionContributionJhtThtFee', 'CounterpartTin'
+    b = Buku('Template-Pegawai-pada-Instansi-Pemerintah', 'Pegawai pada Instansi Pemerintah', D['VT']['instansi']); END = JANGKAU; NOL, NIK = 'PensionContributionJhtThtFee', 'CounterpartTin'
     LJ = dict(IP['JENIS']); KUNCI = {**{x: LJ['dtp'] for x in NON + ['_nb', '_nt', '_np']}, **{x: LJ['non'] for x in DTP + ['_db', '_dt', '_dp']}}
     lebih = lambda R, xs, p, j, nama: f'IF(AND({R("_jenis")}="{LJ[j]}",SUM({R(xs[0])}:{R(xs[-1])})+N({R(p)})>0),"Bagian {nama} harus kosong"'; jenis = lambda R: [lebih(R, NON, '_np', 'dtp', 'non-DTP'), lebih(R, DTP, '_dp', 'non', 'DTP')]
     # Jenis Penghasilan mengikuti status kepegawaian sampai pengguna memilih sendiri

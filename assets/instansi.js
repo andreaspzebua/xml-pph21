@@ -47,7 +47,7 @@
   const PETA = { A1:{ SalaryPensionJhtTht:['n1', 'd1'], OtherBenefit:['n2', 'n3', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'd8'], Honorarium:['n4'], TantiemBonusThr:['d9'] }, A2:{ SalaryPensionJhtTht:['n1', 'd1'], WifeBenefit:['d2'], ChildBenefit:['d3'], IncomeImprovementBenefit:['d4'], StructuralFunctionalBenefit:['d5'], RiceBenefit:['d6'], OtherBenefit:['n2', 'd7'], OtherRegularIncome:['n3', 'n4', 'd8', 'd9'] } };
 
   /* ---------- 2. DATA DAN HITUNGAN ---------- */
-  const baru = () => ({ p:{ tin:'', nitku:'', tahun:'', masa:'', tanggal:'', ket:{} }, bulan:Object.fromEntries(BULAN.map((_, i) => [i + 1, []])), setahun:[], akhir:[] });
+  const baru = () => ({ p:{ tin:'', nitku:'', tahun:'', masa:'', tanggal:'', ket:{} }, bulan:Object.fromEntries(BULAN.map((_, i) => [i + 1, []])), setahun:[], akhir:[], nomor:{} });
   const adaIsi = ip => ip.setahun.length + ip.akhir.length + Object.values(ip.bulan).reduce((n, a) => n + a.length, 0) > 0;
   const jumlah = (r, a) => +a.reduce((t, x) => t + angka(r[x]), 0).toFixed(2);
   const bulanan = (r, dtp, dipakai) => { const g = jumlah(r, dtp ? DTP : NON), t = g > 0 ? M.tarifTer(r.StatusTaxExemption, g) : null, k = r[dtp ? '_dp' : '_np']; return { bruto:g, tarif:t, pph:dipakai === false ? null : !kosong(k) && !isNaN(+k) ? +k : g ? t === null ? null : Math.round(+(g * t / 100).toFixed(4)) : 0 }; };
@@ -123,6 +123,14 @@
     ip.setahun.forEach(s => { if (!s.CounterpartTin || BERSAMA.every(x => kosong(s[x]))) return; let w = ip.akhir.find(r => r.CounterpartTin === s.CounterpartTin); if (!w) { w = bawa(s, Object.assign({ CounterpartTin:s.CounterpartTin }, asalBaru(s))); ip.akhir.push(w); } pindahBersama(s, w); BERSAMA.forEach(x => { delete s[x]; if (s._hilang) delete s._hilang[x]; }); });
   }
   const RUMUS = /^IF\(\$?[A-Z]+\d+="","",/;
+  /* Nomor bukti potong dan tanggal yang diketik di tab Catatan, disimpan per NIK supaya tidak hilang saat Excel disimpan lagi.
+     File yang belum pernah dibuka di Excel tidak punya nilai rumus, jadi NIK-nya dilihat dari baris yang sama di tab sumbernya (nikDi). */
+  const KC = [{ x:'c3', l:JUDUL_CATATAN[3], t:'teks' }, { x:'c4', l:JUDUL_CATATAN[4], t:'tanggal' }];
+  function bacaCatatan(XLSX, ws, nomor, nikDi) {
+    if (!ws || !ws['!ref']) return; const g = XLSX.utils.decode_range(ws['!ref']), sel = (r, c) => ws[XLSX.utils.encode_cell({ r, c })], judul = {}; for (let c = 0; c <= g.e.c; c++) { const q = sel(4, c); if (q) judul[M.kunci(q.v)] = c; }
+    const n = judul[M.kunci(JUDUL_CATATAN[1])]; if (n === undefined) return;
+    for (let r = 5; r <= g.e.r; r++) { const z = sel(r, n), k = z && !kosong(z.v) ? M.normal({ t:'nik' }, z.v) : nikDi[r + 1], o = {}; if (!k) continue; KC.forEach(f => { const q = sel(r, judul[M.kunci(f.l)]); if (q && !q.f && !kosong(q.v) && q.t !== 'e') M.ambilSel(o, {}, f, q); }); if (Object.keys(o).length) nomor[k] = o; }
+  }
   function bacaTemplate(XLSX, wb) {
     const ip = baru(), info = [], kepala = { npwppemotong:['tin', 'nik'], idtkupemotong:['nitku', 'nitku'], tahunpajak:['tahun', 'tahun'], masapajakbulan:['masa', 'bulan'], tanggalpemotongan:['tanggal', 'tanggal'] };
     const isi = (ws, sn, j, tuju) => {
@@ -141,9 +149,10 @@
     if (mulai && mulai['!ref']) { const rg = XLSX.utils.decode_range(mulai['!ref']); for (let r = 0; r <= Math.min(rg.e.r, 40); r++) { const s = c => mulai[XLSX.utils.encode_cell({ r, c })], i = M.TAB_BULAN.indexOf((s(1) || {}).v), k = s(7); if (i >= 0 && k && !kosong(k.v)) ip.p.ket[i + 1] = String(k.v).trim(); } }
     M.TAB_BULAN.forEach((sn, i) => { if (wb.Sheets[sn] && wb.Sheets[sn]['!ref']) isi(wb.Sheets[sn], sn, KOL.bulan, ip.bulan[i + 1]); else info.push({ sheet:sn, hilang:true }); });
     ['setahun', 'akhir'].forEach(k => { const sn = TAB[k]; if (wb.Sheets[sn] && wb.Sheets[sn]['!ref']) isi(wb.Sheets[sn], sn, KOL[k], ip[k]); });
+    const nikDi = {}; ip.setahun.concat(ip.akhir).forEach(r => { if (r.CounterpartTin) nikDi[r._asal.baris] = r.CounterpartTin; });
     // NIK yang ditarik rumus dari Jumlah setahun dilepas bila tidak ada isian lain di barisnya, atau sudah diketik di baris lain
     const oto = r => { const q = wb.Sheets[TAB.akhir][r._asal.kolom.CounterpartTin + r._asal.baris]; return !!(q && q.f); }, ketik = new Set(ip.akhir.filter(r => !oto(r)).map(r => r.CounterpartTin)); ip.akhir = ip.akhir.filter(r => !oto(r) || (adaLain(r) && !ketik.has(r.CounterpartTin)));
-    satukanAkhir(ip);
+    satukanAkhir(ip); bacaCatatan(XLSX, wb.Sheets.Catatan, ip.nomor, nikDi);
     return { ip, info };
   }
   const bawa = (r, o) => { if (r._hilang && r._hilang.CounterpartTin) o._hilang = { CounterpartTin:true }; return o; }, asalBaru = (r, t) => r._asal && { _asal:Object.assign({}, r._asal, { kolom:Object.assign({}, r._asal.kolom, t) }) };
@@ -210,8 +219,9 @@
     const akhir = ip.setahun.map(r => { const n = r.CounterpartTin, w = n && !ada.has(n) && ip.akhir.find(a => a.CounterpartTin === n); if (n) ada.add(n); if (!w) return {}; const o = Object.assign({}, w); BERSAMA.forEach(x => delete o[x]); return adaLain(o) ? o : {}; });
     ip.akhir.forEach(r => { if (!ada.has(r.CounterpartTin)) akhir.push(r); }); ip.akhir.forEach(r => ada.add(r.CounterpartTin)); peta(ip).forEach((q, n) => { if (!ada.has(n)) akhir.push({ CounterpartTin:n }); });
     const L = M.TAB_BULAN.map((sheet, i) => ({ kode:'b' + (i + 1), sheet, kolom:KOL.bulan.kolom, rows:ip.bulan[i + 1] })).concat({ kode:'setahun', sheet:TAB.setahun, kolom:KOL.setahun.kolom, rows:setahun }, { kode:'akhir', sheet:TAB.akhir, kolom:KOL.akhir.kolom, rows:akhir });
+    const nomor = ip.nomor || {}, nikBaris = akhir.map((r, i) => r.CounterpartTin || (setahun[i] || {}).CounterpartTin); if (nikBaris.some(n => nomor[n]) && akhir.length <= 200) L.push({ kode:'Catatan', sheet:'Catatan', kolom:KC, rows:nikBaris.map(n => nomor[n] || {}) });
     // Tab hasil hanya berisi rumus; ditulis ulang bila pegawainya melebihi baris rumus di template
-    if (akhir.length > 200) ['BPA1', 'BPA2', 'Catatan'].forEach(sheet => L.push({ kode:sheet, sheet, kolom:[], rows:akhir.map(() => ({})) })); return L;
+    if (akhir.length > 200) ['BPA1', 'BPA2', 'Catatan'].forEach(sheet => L.push(sheet === 'Catatan' ? { kode:sheet, sheet, kolom:KC, rows:nikBaris.map(n => nomor[n] || {}) } : { kode:sheet, sheet, kolom:[], rows:akhir.map(() => ({})) })); return L;
   }
   function salinBulan(ip, dari, ke) {
     const P = peta(ip); let n = 0; ip.bulan[dari].forEach(r => { const q = P.get(r.CounterpartTin); if (q && q.akhir && bulanTerakhir(q.akhir) < ke) return; const o = {}; KOL.bulan.fields.forEach(f => { if (!kosong(r[f.x]) && !['_np', '_dp', 'd9', 'WithholdingDate'].includes(f.x)) o[f.x] = r[f.x]; }); ip.bulan[ke].push(bawa(r, o)); n++; }); return n;

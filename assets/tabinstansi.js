@@ -125,9 +125,9 @@
       if (daftar.some(f => !/\.(xlsx|xlsm)$/i.test(f.name))) throw Object.assign(new Error('teks'), { teks:'Simpan sebagai .xlsx lalu impor lagi. File XML diperiksa di tab Cek XML dan Error.' });
       const kita = [], djp = [];
       for (const f of daftar) {
-        const wb = XLSX.read(await bacaBerkas(f, 'readAsArrayBuffer'), { type:'array' }); if (wb.SheetNames.includes(N.TAB.akhir)) { const d = N.bacaTemplate(XLSX, wb); kita.push({ nama:f.name, ip:d.ip, info:d.info }); continue; }
+        const wb = XLSX.read(await bacaBerkas(f, 'readAsArrayBuffer'), { type:'array' }); if (wb.SheetNames.includes(N.TAB.akhir)) { const d = N.bacaTemplate(XLSX, wb); kita.push({ nama:f.name, ip:d.ip, info:d.info, versi:window.TabPerbarui.catatan(wb, f) }); continue; }
         const d = await bacaBuku(f), salah = t => { throw Object.assign(new Error('teks'), { teks:f.name + ': ' + t }); };
-        if (d.tahunan) { if (d.tahunan.A1 && !d.tahunan.A2) salah('ini template pegawai tetap swasta. Impor di tab XML Swasta dan BP21.'); kita.push({ nama:f.name, ip:N.dariPns(d.tahunan.A2, d.p), info:d.info, pns:true }); }
+        if (d.tahunan) { if (d.tahunan.A1 && !d.tahunan.A2) salah('ini template pegawai tetap swasta. Impor di tab XML Swasta dan BP21.'); kita.push({ nama:f.name, ip:N.dariPns(d.tahunan.A2, d.p), info:d.info, pns:true, versi:d.catatanVersi }); }
         else if (d.info.some(q => q.ebupot || q.spt)) salah('ini hasil export dari Coretax, bukan template. Export BPMP bisa dicek di tab Cek BPMP Setahun.'); else if (['BPMP', 'A1', 'A2'].some(k => (d.hasil[k] || []).length)) djp.push({ nama:f.name, d }); else if ((d.hasil.BP21 || []).length) { if (daftar.length > 1) salah('BP21 diimpor sendiri, terpisah dari file lain.'); P.innerHTML = ''; A.keTab('buat'); return A.terimaExcel(f); } else salah(d.info.length ? 'terbaca, tetapi belum ada data pegawainya.' : 'judul kolomnya tidak dikenali.');
       }
       if (kita.length > 1) throw Object.assign(new Error('teks'), { teks:'Impor satu template taxyapper saja dalam sekali pilih.' });
@@ -137,7 +137,7 @@
         if (N.adaIsi(S.ip) && !confirm('Data di tab ini akan diganti dengan isi Excel. Lanjutkan?')) { P.innerHTML = ''; return; }
         const { ip, nama, pns } = kita[0]; [ip.setahun, ip.akhir, ...Object.values(ip.bulan)].forEach(a => a.forEach(r => { if (r._asal) r._asal.berkas = nama; })); S.ip = ip; S.ubah = S.impor = true; S.semuaTemuan = false;
         const n = N.peta(ip).size, bl = Object.keys(ip.bulan).filter(m => ip.bulan[m].length), kurang = kita[0].info.filter(q => q.jumlah && q.takAda && q.takAda.length); const m = +ip.p.masa || +bl[bl.length - 1] || 12;
-        P.innerHTML = (n ? info('ok', `<b>${h(nama)} terbaca:</b> ${n} pegawai, ${bl.length} bulan terisi.${pns ? ' Semua penghasilan di template PNS, TNI, Polri dimasukkan sebagai DTP. Bila ada yang non-DTP, misalnya dari PNBP BLU, pilih Campur lalu pindahkan lewat Edit.' : ''} File ini hanya dibaca di perangkat Anda.`) : info('w', '<b>File terbaca, tetapi belum ada data pegawai.</b> Isi mulai baris tepat di bawah judul kolom.')) + kurang.map(q => info('w', `<b>Judul kolom hilang di tab ${h(q.sheet)}:</b> ${q.takAda.map(h).join(', ')}. Isinya dianggap kosong.`)).join('');
+        P.innerHTML = (n ? info('ok', `<b>${h(nama)} terbaca:</b> ${n} pegawai, ${bl.length} bulan terisi.${pns ? ' Semua penghasilan di template PNS, TNI, Polri dimasukkan sebagai DTP. Bila ada yang non-DTP, misalnya dari PNBP BLU, pilih Campur lalu pindahkan lewat Edit.' : ''} File ini hanya dibaca di perangkat Anda.`) : info('w', '<b>File terbaca, tetapi belum ada data pegawai.</b> Isi mulai baris tepat di bawah judul kolom.')) + kurang.map(q => info('w', `<b>Judul kolom hilang di tab ${h(q.sheet)}:</b> ${q.takAda.map(h).join(', ')}. Isinya dianggap kosong.`)).join('') + (kita[0].versi || '');
         keMasa(m >= 1 && m <= 12 ? m : 12);
       } else P.innerHTML = '';
       if (djp.length) { djp.forEach(z => S.tunggu.push(Object.assign(z, N.tebak(z.nama, z.d.hasil)))); gambarTunggu(); $('ip-tunggu').scrollIntoView({ block:'nearest' }); }
