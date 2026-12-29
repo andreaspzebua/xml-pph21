@@ -6,7 +6,7 @@
   const h = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
   const angka = n => Number(n).toLocaleString('id-ID', { maximumFractionDigits:2 });
   const CAP = { e:'Salah', w:'Perlu dicek', i:'Catatan' };
-  const PER = 50, VERSI = '2.8';
+  const PER = 50, VERSI = '2.9';
 
   const S = { jenis:'BPMP', p:{ tin:'', nitku:'', tahun:'', masa:'', tanggal:'' }, rows:{ A1:[], A2:[], BPMP:[], BP21:[] }, tahunan:null, masa:0, turun:null, hal:0, saring:false, cek:null, buka:-1, berkas:[], ubah:false, xmlAkhir:null, riwayat:[], impor:false, semuaTemuan:false, xmlError:null, xmlCek:null };
   const rows = () => S.rows[S.jenis];
@@ -20,7 +20,7 @@
   const tarifTeks = v => String(v === undefined || v === null ? '' : v).replace('.', ',');
   function kolom(f, nilai, id, otomatis) {
     const wajib = f.r ? ' <i title="Wajib diisi">*</i>' : ''; let el;
-    const at = `id="${id}" data-x="${h(f.x)}" data-t="${f.t}" aria-describedby="${id}-p"`;
+    const at = `id="${id}" data-x="${h(f.x)}" data-t="${f.t}" aria-describedby="${id}-p${f.bantu ? ` ${id}-b` : ''}"`;
     if (f.t === 'pilih' || f.t === 'bulan') {
       const e = f.t === 'bulan' ? M.BULAN.map((b, i) => [String(i + 1), b]) : f.e, ada = !nilai || e.some(q => q[0] === nilai);
       const lab = q => f.kodeSaja ? q[0] + ' ' + q[1] : (f.t === 'bulan' ? q[1] : q[1]);
@@ -32,9 +32,18 @@
       const ph = otomatis !== undefined && otomatis !== '' ? 'Otomatis: ' + (f.t === 'uang' ? angka(otomatis) : otomatis) : (f.t === 'uang' && !f.r ? '0' : '');
       el = `<input ${at} type="text" autocomplete="off" value="${h(v)}" placeholder="${h(ph)}"${/nik|nitku|uang|tahun|bulat/.test(f.t) ? ' inputmode="numeric"' : f.t === 'tarif' ? ' inputmode="decimal"' : ''}>`;
     }
-    return `<div class="isi" data-k="${h(f.x)}"><label for="${id}">${h(f.l)}${wajib}${f.t === 'tarif' ? ' <span class="oto">otomatis</span>' : ''}</label>${el}<div id="${id}-p"><div class="psn"></div>${f.h ? `<small>${h(f.h)}</small>` : ''}</div></div>`;
+    const bantu = f.bantu ? `<div class="bantu" id="${id}-b" role="tooltip">${f.bantu.map(([, t, a]) => `<b>${h(t)}</b><ul>${a.map(q => `<li>${h(q)}</li>`).join('')}</ul>`).join('')}</div>` : '';
+    return `<div class="isi${f.bantu ? ' berbantu' : ''}" data-k="${h(f.x)}">${bantu}<label for="${id}">${h(f.l)}${wajib}${f.t === 'tarif' ? ' <span class="oto">otomatis</span>' : ''}</label>${el}<div id="${id}-p"><div class="psn"></div>${f.h ? `<small>${h(f.h)}</small>` : ''}</div></div>`;
   }
   const pesanHtml = (q, i, n) => `<div class="pesan ${q.lv}"><b>${h(q.m)}</b>${h(q.s)}${q.fix ? `<br><button type="button" data-betul="${i},${n}">${h(i >= 0 && q.lv === 'e' && q.f === 'CounterpartTin' && q.fix[q.f] === rows()[i][q.f] ? 'Sudah saya cocokkan, nomor ini benar' : labelFix(q.fix))}</button>` : ''}</div>`;
+  /* Penjelasan seperti komentar: muncul di samping kolom saat ditunjuk atau dipilih, supaya tidak menutupi daftar pilihannya */
+  function bantu(e) {
+    const K = e.target.closest && e.target.closest('.berbantu'), lama = document.querySelector('.bantu.tampil'), B = K && K.querySelector('.bantu'); if (lama && lama !== B) lama.classList.remove('tampil'); if (!B) return;
+    B.classList.add('tampil'); const r = K.getBoundingClientRect(), w = B.offsetWidth, kanan = r.right + 10 + w <= innerWidth, x = kanan ? r.right + 10 : r.left - 10 - w >= 0 ? r.left - 10 - w : Math.max(8, innerWidth - w - 8);
+    B.style.left = x + 'px'; B.style.top = Math.max(8, Math.min(r.top, innerHeight - B.offsetHeight - 8)) + 'px';
+  }
+  const tutupBantu = () => { const B = document.querySelector('.bantu.tampil'); if (B) B.classList.remove('tampil'); };
+  ['mouseover', 'focusin'].forEach(n => document.addEventListener(n, bantu)); document.addEventListener('scroll', () => { const B = document.querySelector('.bantu.tampil'); if (B) bantu({ target:B.parentNode }); }, true); document.addEventListener('mouseleave', tutupBantu);
   function labelFix(fix, d) {
     return 'Ubah: ' + Object.keys(fix).map(x => { const f = ((d || def()).f[x] || {}), v = fix[x]; return (f.l || M.namaKolom[x] || x) + ' = ' + (v === '' ? 'kosongkan' : f.t === 'bulan' ? M.BULAN[v - 1] : f.t === 'pilih' ? M.labelPilih(f, v) : f.t === 'tarif' ? String(v).replace('.', ',') : v); }).join(', ');
   }
@@ -231,7 +240,7 @@
     const a = S.cek.hasil[S.buka] || [], r = rows()[S.buka], v = S.cek.akhir[S.buka], D = def(r), baru = !D.fields.some(f => f.t !== 'nama' && !M.kosong(r[f.x]));
     $('dlg-isi').querySelectorAll('.isi').forEach(el => {
       const x = el.dataset.k, f = D.f[x], q = baru ? [] : a.map((z, n) => [z, n]).filter(z => z[0].f === x), b = q.some(z => z[0].lv === 'e') ? ' e' : q.some(z => z[0].lv === 'w') ? ' w' : '';
-      el.className = 'isi' + b; el.querySelector('.psn').innerHTML = q.map(z => pesanHtml(z[0], S.buka, z[1])).join('');
+      el.className = 'isi' + (f.bantu ? ' berbantu' : '') + b; el.querySelector('.psn').innerHTML = q.map(z => pesanHtml(z[0], S.buka, z[1])).join('');
       const k = $('k-' + x); if (f.t === 'tarif') { gambarTarif(x, v); return; } if (f.auto && M.kosong(r[x])) { const o = x === '_pph' ? String(M.pphBulan(v) === null ? '' : M.pphBulan(v)) : v[x]; if (k.tagName === 'SELECT') { const e = (f.t === 'bulan' ? M.BULAN.map((n, i) => [String(i + 1), n]) : f.e).find(z => z[0] === o); k.options[0].textContent = o ? 'Otomatis: ' + (e ? e[f.kodeSaja ? 0 : 1] : o) : 'Pilih'; } else if (k.type === 'text') k.placeholder = o !== '' ? 'Otomatis: ' + (f.t === 'uang' ? angka(o) : o) : ''; }
     });
     gambarPph(r, v);

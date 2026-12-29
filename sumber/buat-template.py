@@ -7,6 +7,7 @@ Pakai:
 import json, sys, datetime
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+from openpyxl.comments import Comment
 from openpyxl.utils import get_column_letter as L
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.formatting.rule import FormulaRule
@@ -102,6 +103,8 @@ class Buku:
             if f['x'] == 'TaxObjectCode': w = 34
             cd = ws.column_dimensions[h]; cd.width = w; cd.number_format = FORMAT.get(f['t'], 'General')
             x = ws.cell(BARIS_KEPALA, c, f['l']); x.font = huruf(bold=True, color='FFFFFF' if f.get('hitung') else '142423'); x.fill = isi(warna(f)); x.alignment = tengah; x.border = kotak
+            if f.get('bantu') and contoh is None:  # komentar di judul kolom: hanya muncul saat kursor diarahkan, tidak menutupi sel isian
+                x.comment = Comment('\n'.join(t + '\n' + '\n'.join('- ' + q for q in a) for _, t, a in f['bantu']), 'taxyapper', width=430, height=300)
             t = ws.cell(4, c, sifat(f).upper() + ('' if f.get('hitung') else '\n' + f['fmt'] + '\nContoh: ' + f['eg'])); t.font = huruf(size=9, color='4A6866'); t.alignment = tengah
             if i + 1 == n or kolom[i + 1].get('g') != f.get('g'):
                 b = ws.cell(3, g0, f.get('g')); b.font = huruf(bold=True, color='FFFFFF'); b.alignment = Alignment(horizontal='left', vertical='center')
@@ -211,7 +214,7 @@ def setahun(k, berkas, judul, BARIS=500):
         bln = f'({henti}-N({R("TaxPeriodMonthStart")})+1)'; setahunkan = f'{R("StatusOfWithholding")}="Disetahunkan"'; pkp = R('_pkp')
         lapis = '+'.join(f'MAX(0,MIN({pkp},{a})-{z})*{t}%' for z, a, t in [(0, 60000000, 5), (60000000, 250000000, 15), (250000000, 500000000, 25), (500000000, 5000000000, 30), (5000000000, '9E+99', 35)])
         gross = f'{R("GrossUpOpt")}="Ya"' if 'GrossUpOpt' in ha else 'FALSE'
-        tambahan = [f'IF({R("TaxPeriodMonthStart")}="","NIK tidak ada di tab bulanan"', f'IF(N({R("TaxPeriodMonthStart")})>{henti},"Bulan terakhir < mulai"', f'IF(SUMPRODUCT(--(${ha["CounterpartTin"]}${AWAL}:${ha["CounterpartTin"]}${JANGKAU}={nk}))>1,"NIK ganda"', f'IF(OR({R("TaxExemptOpt")}="",{R("TaxExemptOpt")}=0),"PTKP belum diisi"', f'IF(N({R("_bruto")})<=0,"Bruto masih 0"']
+        tambahan = [f'IF({R("TaxPeriodMonthStart")}="","NIK tidak ada di tab bulanan"', f'IF(N({R("TaxPeriodMonthStart")})>{henti},"Bulan terakhir < mulai"', f'IF(SUMPRODUCT(--(${ha["CounterpartTin"]}${AWAL}:${ha["CounterpartTin"]}${JANGKAU}={nk}))>1,"NIK ganda"', f'IF(OR({R("TaxExemptOpt")}="",{R("TaxExemptOpt")}=0),"PTKP belum diisi"', f'IF(N({R("_bruto")})<=0,"Bruto masih 0"', f'IF(AND({R("StatusOfWithholding")}="",{bln}<12),"Pilih Partial / Annualized"']
         o = {'_cek': cek(R, n, [], tambahan, f'COUNTA({n},{R("TaxPeriodMonthEnd")})', r), '_nama': cari('_nama', range(11, -1, -1)), 'TaxExemptOpt': cari('StatusTaxExemption', range(12)), 'CounterpartPosition': cari('Position', range(11, -1, -1)), 'TaxObjectCode': cari('TaxObjectCode', range(11, -1, -1)),
              'TaxPeriodMonthStart': f'=IF({n}="","",{mulai})', **{x: jumlah(x) for x in komp + T['kurang']},
              '_bruto': f'=IF({n}="","",SUM({R(komp[0])}:{R(komp[-1])}))',
@@ -309,7 +312,7 @@ def instansi(BARIS=200):
             return o
         return f
     def rumus_setahun(R, r):
-        n = R(NIK); return {'_cek': cek(R, n, [], jenis(R) + [f'IF(SUMPRODUCT(--(${hs[NIK]}${AWAL}:${hs[NIK]}${END}={n}))>1,"NIK ganda"', f'IF(ISNA(MATCH({n},{H(NIK)},0)),"Tambahkan ke {HIT}"', f'IF(N(INDEX({H("_ab")},MATCH({n},{H(NIK)},0)))=0,"Isi penghasilan setahun"'], f'SUMPRODUCT(LEN({R("_nama")}:{R("d9")}))', r), '_jenis': bawaan(R),
+        n = R(NIK); return {'_cek': cek(R, n, [], jenis(R) + [f'IF(SUMPRODUCT(--(${hs[NIK]}${AWAL}:${hs[NIK]}${END}={n}))>1,"NIK ganda"', f'IF(ISNA(MATCH({n},{H(NIK)},0)),"Tambahkan ke {HIT}"', f'IF(N(INDEX({H("_ab")},MATCH({n},{H(NIK)},0)))=0,"Isi penghasilan setahun"', f'IF(AND({R("StatusOfWithholding")}="",OR(N({R("TaxPeriodMonthStart")})>1,AND(N({R("TaxPeriodMonthEnd")})>0,N({R("TaxPeriodMonthEnd")})<12))),"Pilih Partial / Annualized"'], f'SUMPRODUCT(LEN({R("_nama")}:{R("d9")}))', r), '_jenis': bawaan(R),
             **{t: f'=IF({n}="","",SUM({R(k[0])}:{R(k[-1])}))' for t, k in (('_nb', NON), ('_db', DTP))}}
     def rumus_hitung(R, r):
         n = R(NIK); ak = R('_akh'); ada = lambda f: f'=IF({n}="","",IF(AND({R("_lm")}=0,{R("_ms")}=""),"",{f}))'; ms, mp = R('_ms'), R('_mp'); awal = f'IF({R("_mulai")}="",1,{R("_mulai")})'
@@ -325,9 +328,9 @@ def instansi(BARIS=200):
         pkp = lambda net: f'ROUNDDOWN(ROUND(MAX(0,({net})*IF({th},12/{bln},1)-{ptkp(R("_ptkp"))})/1000,6),0)*1000'; pajak = lambda k: f'ROUND({lapis(k)}*IF({th},{bln}/12,1),0)'; dua = f'COUNT({R("_neto1")},{R("_pph1")})'
         bolong = f'COUNT({R("_m0")}:{R("_m11")})<>{bln}'
         tambahan = [f'IF(AND({R("_lm")}=0,{ms}=""),"NIK tidak ada di tab bulanan"', f'IF(SUMPRODUCT(--(${hh[NIK]}${AWAL}:${hh[NIK]}${END}={n}))>1,"NIK ganda"', f'IF({R("_status")}="","Isi status kepegawaian"', f'IF(ISERROR({R("_ap")}),"Periksa PTKP"',
-            f'IF(AND({dua}>0,{R("_form")}="BPA1"),"Dua instansi: bukan untuk PPPK"', f'IF(AND({dua}>0,{R("_bb")}>0),"Dua instansi: harus semua DTP"', f'IF(AND({dua}>0,{th}),"Dua instansi: jangan disetahunkan"', f'IF(AND({dua}>0,OR({dua}<2,{R("PrevWhTaxSlip")}="")),"Lengkapi data BPA2 gaji pokok"', f'IF(AND({dua}=0,{R("PrevWhTaxSlip")}<>""),"Isi neto dan PPh BPA2 itu"', f'IF({R("_ab")}=0,"Isi penghasilan setahun"', f'IF(AND({mp}="",{bolong}),"Ada bulan yang kosong"']
+            f'IF(AND({dua}>0,{R("_form")}="BPA1"),"Dua instansi: bukan untuk PPPK"', f'IF(AND({dua}>0,{R("_bb")}>0),"Dua instansi: harus semua DTP"', f'IF(AND({dua}>0,{th}),"Dua instansi: jangan disetahunkan"', f'IF(AND({dua}>0,OR({dua}<2,{R("PrevWhTaxSlip")}="")),"Lengkapi data BPA2 gaji pokok"', f'IF(AND({dua}=0,{R("PrevWhTaxSlip")}<>""),"Isi neto dan PPh BPA2 itu"', f'IF({R("_ab")}=0,"Isi penghasilan setahun"', f'IF(AND({mp}="",{bolong}),"Ada bulan yang kosong"', f'IF(AND({R("StatusOfWithholding")}="",{bln}<12),"Pilih Partial / Annualized"']
         o = {'_cek': cek(R, n, [], tambahan, f'LEN({n}&{R("TaxPeriodMonthEnd")})', r), NIK: f'=IF(INDEX({S(NIK)},ROW()-{AWAL - 1})="","",INDEX({S(NIK)},ROW()-{AWAL - 1}))',
-             **{x: f'=IF({n}="","",IF({ms}="","",IF(INDEX({S(x)},{ms})="","",INDEX({S(x)},{ms}))))' for x in ('TaxPeriodMonthEnd', 'CounterpartNipNrp', 'CounterpartRank')}, '_akh': f'=IF({n}="","",IF({R("TaxPeriodMonthEnd")}="",12,{R("TaxPeriodMonthEnd")}))', '_ms': f'=IF({n}="","",IFERROR(MATCH({n},{S(NIK)},0),""))', '_mp': f'=IF({n}="","",IF({ms}="","",IF(N(INDEX({S("_nb")},{ms}))+N(INDEX({S("_db")},{ms}))>0,{ms},"")))',
+             **{x: f'=IF({n}="","",IF({ms}="","",IF(INDEX({S(x)},{ms})="","",INDEX({S(x)},{ms}))))' for x in ('TaxPeriodMonthEnd', 'StatusOfWithholding', 'CounterpartNipNrp', 'CounterpartRank')}, '_akh': f'=IF({n}="","",IF({R("TaxPeriodMonthEnd")}="",12,{R("TaxPeriodMonthEnd")}))', '_ms': f'=IF({n}="","",IFERROR(MATCH({n},{S(NIK)},0),""))', '_mp': f'=IF({n}="","",IF({ms}="","",IF(N(INDEX({S("_nb")},{ms}))+N(INDEX({S("_db")},{ms}))>0,{ms},"")))',
              **{f'_m{i}': f'=IF({n}="","",IF({i + 1}>{ak},"",IFERROR(MATCH({n},{B(i, NIK)},0),"")))' for i in range(12)}, '_lm': f'=IF({n}="","",MAX(' + ','.join(f'IF(ISNUMBER({R(f"_m{i}")}),{i + 1},0)' for i in range(12)) + '))',
              '_mulai': ada(f'IF(IF({ms}="",0,N(INDEX({S("TaxPeriodMonthStart")},{ms})))>0,INDEX({S("TaxPeriodMonthStart")},{ms}),IF({mp}<>"",1,MAX(1,{bulan1})))'), '_nama': ada(pilih('_nama', R('_lm')) + '&""'), '_status': ada(pilih('_status', R('_lm')) + '&""'), '_kode': ada(pilih('TaxObjectCode', R('_lm')) + '&""'), '_ptkp': ada(pilih('StatusTaxExemption', f'({bulan1})') + '&""'), '_form': ada(f'IF({bpa1(R("_status"))},"BPA1","BPA2")'),
              '_ab': ada(jml(['_nb', '_db'])), '_aj': ada(biaya(R('_ab'))), '_iz': ada(jml([NOL, 'Zakat'])), '_an': ada(f'{R("_ab")}-{R("_aj")}-{R("_iz")}+N({R("_neto1")})'), '_ak': ada(pkp(R('_an'))), '_ap': ada(f'{pajak(R("_ak"))}-N({R("_pph1")})'),

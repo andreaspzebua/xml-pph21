@@ -164,3 +164,6 @@ dialog header{display:flex;justify-content:space-between;align-items:center;gap:
 .rekap .st{text-align:left}.rekap tbody .st div{display:flex;align-items:center;gap:4px}.rekap .st select{padding:3px 2px;font-size:.84rem;width:72px}.rekap .st input{width:17px;height:17px;flex:none;accent-color:var(--tinta)}
 .rekap:has(.st) tbody .ter{min-width:104px}.rekap:has(.st) .ter small{width:102px}.rekap:has(.st) .ter select{width:100px}
 .rekap:has(.st) th,.rekap:has(.st) td{padding-left:3px;padding-right:3px}.rekap:has(.st) td.bagi{padding:2px 1px}
+/* Penjelasan yang muncul seperti komentar di samping kolom isian */
+.bantu{display:none;position:fixed;z-index:20;width:min(400px,86vw);background:#FFF8DC;color:var(--tinta);border:2px solid var(--tinta);border-radius:10px;padding:10px 12px;font-size:.84rem;line-height:1.35;box-shadow:4px 4px 0 rgba(16,94,88,.25);pointer-events:none}.bantu b{display:block}.bantu ul{margin:2px 0 8px;padding-left:18px}.bantu ul:last-child{margin-bottom:0}.bantu.tampil{display:block}
+.tbl td ul{margin:0;padding-left:18px}

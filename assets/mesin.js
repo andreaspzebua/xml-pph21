@@ -70,7 +70,13 @@
     F('TaxPeriodMonthEnd', 'Bulan Selesai', 'bulan', { g:'Masa kerja', r:1, djp:['Masa Pajak Akhir'], h:'Bulan terakhir menerima penghasilan dari Anda di tahun pajak ini. Desember bila masih bekerja sampai akhir tahun, atau bulan berhenti bila keluar lebih awal.' }),
     F('TaxPeriodYear', 'Tahun Pajak', 'tahun', { g:'Masa kerja', auto:1, h:'Kosong = tahun di Data Pemotong.' })
   ];
-  const status = F('StatusOfWithholding', 'Status Bukti Potong', 'pilih', { g:'Masa kerja', auto:1, e:STATUS, h:'Kosong = otomatis. Januari sampai Desember menjadi Setahun penuh, selain itu Kurang dari setahun. Pilih Disetahunkan hanya bila kewajiban pajak subjektifnya mulai atau berakhir di tengah tahun, misalnya meninggal atau pindah ke luar negeri selamanya.' });
+  /* Kapan setiap status dipakai (daftar dari eas, 29 Des 2026). Muncul di kolom isian, komentar Excel, dan Panduan */
+  const KET_STATUS = [
+    ['FullYear', 'Setahun penuh (Full Year)', ['Bekerja penuh Januari sampai Desember.', 'Masa pajak awal dan akhir wajib 1 dan 12.']],
+    ['PartialYear', 'Kurang dari setahun (Partial)', ['Resign dan masih menetap di Indonesia.', 'Pindah kerja, ke pemberi kerja lain atau pemberi kerja yang sama.', 'WNI yang baru mulai bekerja di tengah tahun.']],
+    ['Annualized', 'Disetahunkan (Annualized)', ['Meninggal dunia.', 'WNI atau WNA yang meninggalkan Indonesia selama-lamanya.', 'WNA yang baru menjadi SPDN di tengah tahun.', 'WNI yang sebelumnya SPLN, lalu menjadi SPDN di tengah tahun karena kembali ke Indonesia.']]
+  ];
+  const status = F('StatusOfWithholding', 'Status Bukti Potong', 'pilih', { g:'Masa kerja', auto:1, e:STATUS, bantu:KET_STATUS, h:'Kosong = otomatis: Januari sampai Desember menjadi Setahun penuh, selain itu Kurang dari setahun. Disetahunkan harus dipilih sendiri.' });
   const jmlBulan = F('NumberOfMonths', 'Jumlah Bulan Disetahunkan', 'bulat', { g:'Masa kerja', auto:1, djp:['Jumlah Bulan Bekerja'], h:'Diisi hanya bila statusnya Disetahunkan, selain itu 0. Kosong = otomatis.' });
   const kerjaLain = F('WorkForSecondEmployer', 'Bekerja di Lebih dari Satu Pemberi Kerja', 'pilih', { g:'Pegawai', auto:1, e:YA, djp:['Pemberi Kerja Selanjutnya'], h:'Kolom "Pemberi Kerja Selanjutnya" di converter DJP. Bukan pertanyaan apakah pegawai pindah kerja. Kosong = Tidak.' });
   const kode = (e, o) => F('TaxObjectCode', 'Kode Objek Pajak', 'pilih', Object.assign({ g:'Masa kerja', auto:1, e, kodeSaja:1, h:'Kosong = 21-100-01 (pegawai tetap).' }, o || {}));
@@ -412,6 +418,11 @@
       const v = opsi.apaAdanya ? r : lengkapi(jenis, r, p); akhir.push(v);
       const a = periksa(jenis, v, p, { hilang:r._hilang, dariXml:opsi.apaAdanya });
       if (r._cek && jenis === 'BPMP') a.push(...r._cek); else if (r._cek && r._cekUntuk === r.SalaryPensionJhtTht + '|' + r.TaxPeriodMonthStart + '|' + r.TaxPeriodMonthEnd) a.push(...r._cek);
+      // Statusnya dipilihkan situs, sedangkan Disetahunkan tidak bisa ditebak dari masa kerja. Pengingat hilang setelah pengguna memilih sendiri
+      if (j.f.StatusOfWithholding && !opsi.apaAdanya && kosong(r.StatusOfWithholding) && v.StatusOfWithholding === 'PartialYear' && +v.TaxPeriodMonthEnd >= +v.TaxPeriodMonthStart) {
+        const x = +v.TaxPeriodMonthStart, y = +v.TaxPeriodMonthEnd, sebab = [...(y < 12 ? ['meninggal dunia', 'meninggalkan Indonesia selama-lamanya'] : []), ...(x > 1 ? ['WNA yang baru menjadi SPDN', 'WNI yang kembali ke Indonesia dan menjadi SPDN lagi'] : [])];
+        a.push({ lv:'w', f:'StatusOfWithholding', m:`Masa kerja ${x === y ? BULAN[x - 1] + ' saja' : BULAN[x - 1] + ' sampai ' + BULAN[y - 1]}, jadi statusnya otomatis Kurang dari setahun (Partial).`, s:`Pilih Disetahunkan (Annualized) bila pegawainya ${sebab.slice(0, -1).join(', ')} atau ${sebab[sebab.length - 1]}. Bila bukan, pilih Kurang dari setahun supaya pengingat ini hilang.`, fix:{ StatusOfWithholding:'PartialYear' } });
+      }
       if (jenis === 'BPMP' && r._spt && r._spt.tarif !== '' && r._spt.bruto === r.Gross && v.TaxCertificate !== 'ETC') {
         const g = golCocok(+r.Gross, +r._spt.tarif), pilihan = PTKP12.map(q => q[0]).filter(q => g.includes(golTer(q))).join(', '), pt = v.StatusTaxExemption, q = a.find(z => z.f === 'StatusTaxExemption' && z.lv === 'e');
         if (g.length && g.length < 3 && !pt && q) q.s = 'Tidak tercantum di export SPT Masa. Tarifnya di sana ' + r._spt.tarif.replace('.', ',') + '%, jadi kemungkinannya: ' + pilihan + '.';
@@ -851,5 +862,5 @@
     return { arti:spesifik, lokasi, kolom, temuan };
   }
 
-  return { kunci, ambilSel, pasal17, OBJ_TETAP, JENIS, TAHUNAN, TAB_BULAN, PTKP_RP, turunkan, serap, keSetahun, satukanSetahun, salinBulan, jumlahMasa, jumlahkan, tahunBaru, pphBulan, pphSetahun, akhirBulan, BULAN, TER, OBJEK21, KAMUS_ERROR, normal, lengkapi, periksa, periksaSemua, buatXml, barisXml, bacaXml, bacaExcel, bacaError, pasangExcel, LETAK_DJP, hurufKolom, tarifRumus, lepasTarif, golCocok, tarifTer, golTer, labelPilih, kosong, isoSah, namaKolom:semuaNama };
+  return { KET_STATUS, kunci, ambilSel, pasal17, OBJ_TETAP, JENIS, TAHUNAN, TAB_BULAN, PTKP_RP, turunkan, serap, keSetahun, satukanSetahun, salinBulan, jumlahMasa, jumlahkan, tahunBaru, pphBulan, pphSetahun, akhirBulan, BULAN, TER, OBJEK21, KAMUS_ERROR, normal, lengkapi, periksa, periksaSemua, buatXml, barisXml, bacaXml, bacaExcel, bacaError, pasangExcel, LETAK_DJP, hurufKolom, tarifRumus, lepasTarif, golCocok, tarifTer, golTer, labelPilih, kosong, isoSah, namaKolom:semuaNama };
 });
